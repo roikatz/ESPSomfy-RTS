@@ -863,3 +863,68 @@ div.frame-pulses {
         padding-right:14px;
     }
 }
+
+/* Dark theme. The attribute is set by index.js from the per-browser preference. */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --page-bg: #101214;
+    --panel-bg: #1c1f22;
+    --raised-bg: #272b30;
+    --text: #d8dbdf;
+    --muted: #9aa1a9;
+    --border: #3a4047;
+}
+:root[data-theme="dark"] body { background-color: var(--page-bg); color: var(--text); }
+:root[data-theme="dark"] .container {
+    background-color: var(--panel-bg);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.6), 0 6px 6px rgba(0,0,0,0.5);
+}
+:root[data-theme="dark"] h1 { color: var(--muted); }
+:root[data-theme="dark"] hr { border-color: var(--border); }
+:root[data-theme="dark"] input[type=password],
+:root[data-theme="dark"] input[type=number],
+:root[data-theme="dark"] input[type=text],
+:root[data-theme="dark"] .pin-digit,
+:root[data-theme="dark"] select { color: var(--text); background-color: transparent; }
+:root[data-theme="dark"] option,
+:root[data-theme="dark"] optgroup { color: var(--text) !important; background-color: var(--raised-bg); }
+:root[data-theme="dark"] .field-group1 > span { color: var(--muted); }
+:root[data-theme="dark"] .subtab-container { border-bottom-color: var(--border); }
+:root[data-theme="dark"] .subtab-container > span { background: var(--page-bg); border-color: var(--border); }
+:root[data-theme="dark"] .subtab-container > span.selected { background: var(--panel-bg); border-bottom: none; }
+:root[data-theme="dark"] .subtab-content,
+:root[data-theme="dark"] fieldset,
+:root[data-theme="dark"] legend { border-color: var(--border); }
+:root[data-theme="dark"] .header-message { background: var(--raised-bg); color: var(--text); }
+:root[data-theme="dark"] .vr-button,
+:root[data-theme="dark"] .somfyGroupCtl,
+:root[data-theme="dark"] .somfyShadeCtl { border-bottom-color: var(--border); }
+:root[data-theme="dark"] .room-selector { text-shadow: none; }
+:root[data-theme="dark"] .room-selector-list,
+:root[data-theme="dark"] .shade-positioner {
+    background: var(--raised-bg);
+    color: var(--text);
+    border-color: var(--border);
+    box-shadow: 4px 4px 4px rgba(0,0,0,0.6);
+}
+:root[data-theme="dark"] .room-selector-list .room-row,
+:root[data-theme="dark"] .shade-positioner label { color: var(--text); }
+:root[data-theme="dark"] div.instructions,
+:root[data-theme="dark"] div.info-message,
+:root[data-theme="dark"] div.prompt-message,
+:root[data-theme="dark"] div.error-message,
+:root[data-theme="dark"] .inst-overlay { background: #33383e; opacity: .97; }
+:root[data-theme="dark"] div.wait-overlay { background: rgba(0,0,0,0.45); }
+:root[data-theme="dark"] div.frame-log { background: var(--panel-bg); }
+:root[data-theme="dark"] div.frame-list,
+:root[data-theme="dark"] div.frame-row { background: var(--panel-bg); border-bottom-color: var(--border); }
+:root[data-theme="dark"] div.frame-list > div:nth-child(2n+1) { background: var(--raised-bg); }
+:root[data-theme="dark"] .progress-bar { background: var(--page-bg); }
+:root[data-theme="dark"] .progress-bar::after { color: var(--text); }
+/* Overrides for colors that are set inline in the markup. */
+:root[data-theme="dark"] [style*="color:black"] { color: var(--text) !important; }
+:root[data-theme="dark"] :not(i)[style*="background:white"] { background: var(--raised-bg) !important; }
+:root[data-theme="dark"] [style*="background-color:cornsilk"] {
+    background-color: var(--raised-bg) !important;
+    border-color: var(--border) !important;
+}

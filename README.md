@@ -82,3 +82,24 @@ Configuration of the Transceiver is done with the ELECHOUSE_CC1101 library which
 
 
 
+
+# Fork additions
+
+## Dimmable Light
+Add a shade, choose the type **Dimmable Light**, and save it.  My, Up and Down are always transmitted exactly as pressed, there is no position or favorite tracking, and holding a button keeps repeating it so you can dim.
+
+To pair, press **Pair Shade** and keep the method on **Pair with My (power cycle)**.  Power cycle the receiver, then hold **Hold My** until it confirms.
+
+## Dark mode
+System > Options > Theme.  The setting is stored in each browser, not on the device.
+
+## Building with PlatformIO
+    pio run -e esp32dev            (also esp32c3, esp32s2, esp32s3)
+    pio run -e esp32dev -t buildfs
+
+Back up your configuration before writing a new filesystem image.  `-t uploadfs` over USB replaces the whole filesystem, including saved shades.
+
+## Testing without a device
+    python tools/mock_device.py
+
+Open http://localhost:8000.  The mock serves the web interface from `data/` and prints every frame that would have been transmitted (also at http://localhost:8000/mock/log).  It imitates the firmware's command routing in Python, so it does not test the C++ code or the radio.

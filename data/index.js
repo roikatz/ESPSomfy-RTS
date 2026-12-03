@@ -177,6 +177,30 @@ Number.prototype.fmt = function (format, empty) {
 };
 var baseUrl = window.location.protocol === 'file:' ? `http://${hst}` : '';
 //var baseUrl = '';
+// The theme is a per-browser preference so it never touches the device config or backups.
+var theme = {
+    media: window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null,
+    get() {
+        try { return localStorage.getItem('theme') || 'auto'; }
+        catch (err) { return this.current || 'auto'; }
+    },
+    set(value) {
+        this.current = value;
+        try { localStorage.setItem('theme', value); } catch (err) { console.log(err); }
+        this.apply(value);
+    },
+    apply(value) {
+        value = value || this.get();
+        let dark = value === 'dark' || (value === 'auto' && this.media !== null && this.media.matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    }
+};
+theme.apply();
+if (theme.media && theme.media.addEventListener) theme.media.addEventListener('change', () => theme.apply());
+document.addEventListener('DOMContentLoaded', () => {
+    let sel = document.getElementById('selTheme');
+    if (sel) sel.value = theme.get();
+});
 function makeBool(val) {
     if (typeof val === 'boolean') return val;
     if (typeof val === 'undefined') return false;
@@ -1940,10 +1964,51 @@ class Somfy {
         { type: 14, name: 'Gate (1-button left)', ico: 'icss-lgate', lift: true, fcmd: true, fpos: true },
         { type: 15, name: 'Gate (1-button center)', ico: 'icss-cgate', lift: true, fcmd: true, fpos: true },
         { type: 16, name: 'Gate (1-button right)', ico: 'icss-rgate', lift: true, fcmd: true, fpos: true },
+        { type: 17, name: 'Dimmable Light', ico: 'icss-lightbulb', fcmd: true },
     ];
     init() {
         if (this.initialized) return;
         this.initialized = true;
+        // The shade editor buttons send on press for lights so they can be held.
+        let btns = document.querySelectorAll('#divSomfyButtons div.button-outline[data-cmd]');
+        for (let i = 0; i < btns.length; i++) {
+            let cmd = btns[i].getAttribute('data-cmd');
+            if (cmd === 'toggle') continue;
+            this.holdCommand(btns[i], () => parseInt(document.getElementById('spanShadeId').innerText, 10), cmd, false, () => this.isEditingLight());
+        }
+    }
+    isEditingLight() { return parseInt(document.getElementById('divSomfyButtons').getAttribute('data-shadetype'), 10) === 17; }
+    editorCommand(command) {
+        // Lights are handled by the press and hold listeners.
+        if (this.isEditingLight() && command !== 'toggle') return;
+        this.sendCommand(parseInt(document.getElementById('spanShadeId').innerText, 10), command);
+    }
+    // Sends a command when the button is pressed and keeps repeating it with /repeatCommand
+    // until the button is released, like holding the button on a physical remote.
+    holdCommand(el, getShadeId, command, raw, enabled) {
+        const maxHold = 30000; // Never transmit forever if a release event gets lost.
+        el.classList.add('hold-button');
+        el.addEventListener('pointerdown', (event) => {
+            if (event.button !== 0 || (enabled && !enabled())) return;
+            event.preventDefault();
+            let shadeId = getShadeId();
+            let started = Date.now();
+            let held = true;
+            let release = () => {
+                held = false;
+                window.removeEventListener('pointerup', release, true);
+                window.removeEventListener('pointercancel', release, true);
+                window.removeEventListener('blur', release);
+            };
+            window.addEventListener('pointerup', release, true);
+            window.addEventListener('pointercancel', release, true);
+            window.addEventListener('blur', release);
+            let next = (err) => {
+                if (err || !held || Date.now() - started > maxHold) return release();
+                putJSON('/repeatCommand', { shadeId: shadeId, command: command, raw: raw }, next);
+            };
+            putJSON('/shadeCommand', { shadeId: shadeId, command: command, raw: raw }, next);
+        });
     }
     initPins() {
         this.loadPins('inout', document.getElementById('selTransSCKPin'));
@@ -2326,6 +2391,12 @@ class Somfy {
         // Attach the timer for setting the My Position for the shade.
         let btns = shadeControls.querySelectorAll('div.cmd-button');
         for (let i = 0; i < btns.length; i++) {
+            let bcmd = btns[i].getAttribute('data-cmd');
+            if (btns[i].closest('.somfyShadeCtl').getAttribute('data-shadetype') === '17' && ['up', 'my', 'down'].includes(bcmd)) {
+                let id = parseInt(btns[i].getAttribute('data-shadeid'), 10);
+                this.holdCommand(btns[i], () => id, bcmd, false);
+                continue;
+            }
             btns[i].addEventListener('mouseup', (event) => {
                 console.log(this);
                 console.log(event);
@@ -3619,6 +3690,8 @@ class Somfy {
     }
     pairShade(shadeId) {
         let shadeType = parseInt(document.getElementById('somfyShade').getAttribute('data-shadetype'), 10);
+        let proto = parseInt(document.getElementById('selShadeProto').value, 10);
+        let canPairWithMy = shadeType !== 5 && shadeType !== 6 && proto !== 8 && proto !== 9; // Radio only.
         let div = document.createElement('div');
         let html = `<div id="divPairing" class="instructions" data-type="link-remote" data-shadeid="${shadeId}">`;
         if (shadeType === 5 || shadeType === 6) {
@@ -3637,8 +3710,19 @@ class Somfy {
         }
         else {
             html += '<div>Follow the instructions below to pair this shade with a Somfy motor</div>';
+            if (canPairWithMy) {
+                html += '<div style="width:100%;text-align:center;padding-top:0px;"><label for="selPairMethod" style="font-size:14px;margin-right:7px;">Pairing method</label>';
+                html += '<select id="selPairMethod" class="pair-method"><option value="prog">Prog button</option><option value="my">Pair with My (power cycle)</option></select></div>';
+            }
             html += '<hr style="width:100%;margin:0px;"></hr>';
-            html += '<ul style="width:100%;margin:0px;padding-left:20px;font-size:14px;">';
+            html += '<ul id="ulPairMy" style="width:100%;margin:0px;padding-left:20px;font-size:14px;display:none;">';
+            html += '<li>Switch off the power to the receiver and wait a few seconds.</li>';
+            html += '<li>Switch the power back on.</li>';
+            html += '<li>Press and hold the My button below until the receiver confirms, for example by blinking the light. The command repeats for as long as you hold it.</li>';
+            html += '<li>If the receiver confirmed, press the shade paired button.</li>';
+            html += '<li>If nothing happens, power cycle the receiver and try again.</li>';
+            html += '</ul>';
+            html += '<ul id="ulPairProg" style="width:100%;margin:0px;padding-left:20px;font-size:14px;">';
             html += '<li>Open the shade memory using an existing remote by pressing the prog button on the back until the shade jogs.</li>';
             html += '<li>After the shade jogs press the Prog button below</li>';
             html += '<li>The shade should jog again indicating that the shade is paired. NOTE: On some motors you may need to press and hold the Prog button.</li>';
@@ -3647,6 +3731,7 @@ class Somfy {
             html += '</ul>';
             html += `<div class="button-container">`;
             html += `<button id="btnSendPairing" type="button" style="padding-left:20px;padding-right:20px;display:inline-block;">Prog</button>`;
+            if (canPairWithMy) html += `<button id="btnSendPairingMy" type="button" style="padding-left:20px;padding-right:20px;display:none;">Hold My</button>`;
             html += `<button id="btnMarkPaired" type="button" style="padding-left:20px;padding-right:20px;display:inline-block;" onclick="somfy.setPaired(${shadeId}, true);">Shade Paired</button>`;
             html += `<button id="btnStopPairing" type="button" style="padding-left:20px;padding-right:20px;display:inline-block" >Close</button>`;
             html += `</div>`;
@@ -3663,6 +3748,20 @@ class Somfy {
         }
         div.innerHTML = html;
         document.getElementById('somfyShade').appendChild(div);
+        let selMethod = document.getElementById('selPairMethod');
+        if (selMethod) {
+            let setMethod = () => {
+                let my = selMethod.value === 'my';
+                document.getElementById('ulPairMy').style.display = my ? '' : 'none';
+                document.getElementById('ulPairProg').style.display = my ? 'none' : '';
+                document.getElementById('btnSendPairingMy').style.display = my ? 'inline-block' : 'none';
+                document.getElementById('btnSendPairing').style.display = my ? 'none' : 'inline-block';
+            };
+            selMethod.value = shadeType === 17 ? 'my' : 'prog';
+            selMethod.addEventListener('change', setMethod);
+            setMethod();
+            this.holdCommand(document.getElementById('btnSendPairingMy'), () => shadeId, 'my', true);
+        }
         document.getElementById('btnStopPairing').addEventListener('click', (event) => {
             console.log(this);
             console.log(event);
@@ -4184,6 +4283,7 @@ class Somfy {
                     case 14:
                     case 15:
                     case 16:
+                    case 17:
                         return;
                 }
                 let tiltType = parseInt(shade.getAttribute('data-tilt'), 10) || 0;

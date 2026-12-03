@@ -1051,6 +1051,11 @@ void SomfyShade::triggerGPIOs(somfy_frame_t &frame) {
   }  
 }
 void SomfyShade::checkMovement() {
+  if(this->isDimLight()) {
+    // A light has no travel to simulate and must never get an automatic command.
+    if(this->proto == radio_proto::GP_Relay || this->proto == radio_proto::GP_Remote) this->setGPIOs();
+    return;
+  }
   const uint64_t curTime = millis();
   const bool sunFlag = this->flags & static_cast<uint8_t>(somfy_flags_t::SunFlag);
   const bool isSunny = this->flags & static_cast<uint8_t>(somfy_flags_t::Sunny);
@@ -1549,6 +1554,12 @@ void SomfyShade::publishDisco() {
     case shade_types::drycontact2:
     case shade_types::drycontact:
       break;
+    case shade_types::dimlight:
+      // Published as a cover without a device class or position: open/close/stop
+      // map to Up/Down/My.
+      obj["payload_close"] = "1";
+      obj["payload_open"] = "-1";
+      break;
     default:
       obj["device_class"] = "shade";
       obj["payload_close"] = this->flipPosition ? "-1" : "1";
@@ -1560,7 +1571,12 @@ void SomfyShade::publishDisco() {
       break;
   }
   if(this->shadeType != shade_types::drycontact && this->shadeType != shade_types::drycontact2) {
-    if(this->tiltType != tilt_types::tiltonly) {
+    if(this->isDimLight()) {
+      obj["command_topic"] = "~/direction/set";
+      obj["payload_stop"] = "0";
+      obj["optimistic"] = true;
+    }
+    else if(this->tiltType != tilt_types::tiltonly) {
       obj["command_topic"] = "~/direction/set";
       obj["position_topic"] = "~/position";
       obj["set_position_topic"] = "~/target/set";
@@ -2202,6 +2218,13 @@ void SomfyShade::processFrame(somfy_frame_t &frame, bool internal) {
   if(!hasRemote) return;
   const uint64_t curTime = millis();
   this->lastFrame.copy(frame);
+  if(this->isDimLight() || (internal && this->sendingRaw)) {
+    // Report the command but do not track positions or the My favorite.
+    if(this->lastFrame.processed) return;
+    this->lastFrame.processed = true;
+    this->emitCommand(this->transformCommand(frame.cmd), internal ? "internal" : "remote", frame.remoteAddress);
+    return;
+  }
   int8_t dir = 0;
   this->moveStart = this->tiltStart = curTime;
   this->startPos = this->currentPos;
@@ -2564,6 +2587,7 @@ void SomfyShade::processInternalCommand(somfy_commands cmd, uint8_t repeat) {
   // any linked remotes that may happen to be on the same ESPSomfy RTS
   // device can trigger the appropriate actions.
   if(this->shadeId == 255) return; 
+  if(this->isDimLight()) return; // Nothing to track on a light.
   const uint64_t curTime = millis();
   int8_t dir = 0;
   this->moveStart = this->tiltStart = curTime;
@@ -2768,6 +2792,7 @@ void SomfyShade::setMovement(int8_t dir) {
   }
 }
 void SomfyShade::setMyPosition(int8_t pos, int8_t tilt) {
+  if(this->isDimLight()) return; // There are no positions on a light.
   if(!this->isIdle()) return; // Don't do this if it is moving.
   if(this->tiltType == tilt_types::tiltonly) {
     this->p_myPos(-1.0f);    
@@ -2862,6 +2887,10 @@ void SomfyShade::setMyPosition(int8_t pos, int8_t tilt) {
   }
 }
 void SomfyShade::moveToMyPosition() {
+  if(this->isDimLight()) {
+    SomfyRemote::sendCommand(somfy_commands::My, this->repeats);
+    return;
+  }
   if(!this->isIdle()) return;
   Serial.println("Moving to My Position");
   if(this->tiltType == tilt_types::tiltonly) {
@@ -2891,6 +2920,11 @@ void SomfyShade::sendCommand(somfy_commands cmd, uint8_t repeat, uint8_t stepSiz
   // This sendCommand function will always be called externally. sendCommand at the remote level
   // is expected to be called internally when the motor needs commanded.
   if(this->bitLength == 0) this->bitLength = somfy.transceiver.config.type;
+  if(this->isDimLight() && (cmd == somfy_commands::My || cmd == somfy_commands::Up || cmd == somfy_commands::Down)) {
+    // The receiver interprets these itself (on/off/dim/pair) so send exactly what was asked.
+    SomfyRemote::sendCommand(cmd, repeat, stepSize);
+    return;
+  }
   if(cmd == somfy_commands::Up) {
     if(this->tiltType == tilt_types::euromode) {
       // In euromode we need to long press for 2 seconds on the
@@ -2986,7 +3020,14 @@ void SomfyGroup::sendCommand(somfy_commands cmd, uint8_t repeat, uint8_t stepSiz
   this->emitState();
   
 }  
+void SomfyShade::sendRawCommand(somfy_commands cmd, uint8_t repeat) {
+  if(this->bitLength == 0) this->bitLength = somfy.transceiver.config.type;
+  this->sendingRaw = true;
+  SomfyRemote::sendCommand(cmd, repeat);
+  this->sendingRaw = false;
+}
 void SomfyShade::sendTiltCommand(somfy_commands cmd) {
+  if(this->isDimLight()) return;
   if(cmd == somfy_commands::Up) {
     SomfyRemote::sendCommand(cmd, this->tiltType == tilt_types::tiltmotor ? TILT_REPEATS : this->repeats);
     this->p_tiltTarget(0.0f);
@@ -3027,6 +3068,7 @@ void SomfyShade::moveToTiltTarget(float target) {
 }
 void SomfyShade::moveToTarget(float pos, float tilt) {
   somfy_commands cmd = somfy_commands::My;
+  if(this->isDimLight()) return; // Brightness cannot be addressed by position.
   if(this->isToggle()) {
     // Overload this as we cannot seek a position on a garage door or single button device.
     this->p_target(pos);
@@ -3166,6 +3208,8 @@ int8_t SomfyShade::validateJSON(JsonObject &obj) {
         type = shade_types::drycontact2;
       else if(strncmp(obj["shadeType"].as<const char *>(), "drycontact", 11) == 0)
         type = shade_types::drycontact;
+      else if(strncmp(obj["shadeType"].as<const char *>(), "dimlight", 9) == 0)
+        type = shade_types::dimlight;
     }
     else {
       this->shadeType = static_cast<shade_types>(obj["shadeType"].as<uint8_t>());
@@ -3260,6 +3304,8 @@ int8_t SomfyShade::fromJSON(JsonObject &obj) {
           this->shadeType = shade_types::drycontact2;
         else if(strncmp(obj["shadeType"].as<const char *>(), "drycontact", 11) == 0)
           this->shadeType = shade_types::drycontact;
+        else if(strncmp(obj["shadeType"].as<const char *>(), "dimlight", 9) == 0)
+          this->shadeType = shade_types::dimlight;
       }
       else {
         this->shadeType = static_cast<shade_types>(obj["shadeType"].as<uint8_t>());
@@ -3305,6 +3351,14 @@ int8_t SomfyShade::fromJSON(JsonObject &obj) {
     if(this->proto == radio_proto::GP_Remote) {
       if(obj.containsKey("gpioMy")) this->gpioMy = obj["gpioMy"];
       pinMode(this->gpioMy, OUTPUT);
+    }
+    if(this->isDimLight()) {
+      // Drop anything left over from a previous type that could still be in motion.
+      this->tiltType = tilt_types::none;
+      this->settingMyPos = this->settingPos = this->settingTiltPos = false;
+      this->direction = this->tiltDirection = 0;
+      this->target = this->currentPos;
+      this->tiltTarget = this->currentTiltPos;
     }
   }
   return err;
@@ -3981,7 +4035,8 @@ void SomfyRemote::sendCommand(somfy_commands cmd, uint8_t repeat, uint8_t stepSi
   somfy.processFrame(this->lastFrame, true);
 }
 bool SomfyRemote::isLastCommand(somfy_commands cmd) {
-  if(this->lastFrame.cmd != cmd || this->lastFrame.rollingCode != this->lastRollingCode) {
+  // lastFrame holds the command as transmitted so compare after any inversion.
+  if(this->lastFrame.cmd != this->transformCommand(cmd) || this->lastFrame.rollingCode != this->lastRollingCode) {
     Serial.printf("Not the last command %d: %d - %d\n", static_cast<uint8_t>(this->lastFrame.cmd), this->lastFrame.rollingCode, this->lastRollingCode);
     return false;
   }

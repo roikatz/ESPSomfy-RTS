@@ -8,9 +8,9 @@
     <meta name="apple-mobile-web-app-title" content="ESPSomfy RTS App">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
 
-    <link rel="stylesheet" href="main.css?v=2.4.7c" type="text/css" />
-    <link rel="stylesheet" href="widgets.css?v=2.4.7c" type="text/css" />
-    <link rel="stylesheet" href="icons.css?v=2.4.7c" type="text/css" />
+    <link rel="stylesheet" href="main.css?v=2.4.7d" type="text/css" />
+    <link rel="stylesheet" href="widgets.css?v=2.4.7d" type="text/css" />
+    <link rel="stylesheet" href="icons.css?v=2.4.7d" type="text/css" />
     <link rel="icon" type="image/png" href="favicon.png" />
 
     <!-- iPad retina icon -->
@@ -114,7 +114,7 @@
           rel="apple-touch-startup-image">
 
 
-    <script type="text/javascript" src="index.js?v=2.4.7c"></script>
+    <script type="text/javascript" src="index.js?v=2.4.7d"></script>
 </head>
 <body>
     <div id="divContainer" class="container main" data-auth="false">
@@ -144,6 +144,14 @@
                 <div id="divSystemSettings" class="tab-content">
                     <div class="subtab-container"><span class="selected" data-grpid="divSystemOptions">Options</span><span data-grpid="divSecurityOptions">Security</span><span data-grpid="divFirmware">Firmware</span></div>
                     <div id="divSystemOptions" class="subtab-content">
+                        <div class="field-group">
+                            <select id="selTheme" style="width:100%;" onchange="theme.set(this.value);">
+                                <option value="auto">Auto (follow this device)</option>
+                                <option value="light">Light</option>
+                                <option value="dark">Dark</option>
+                            </select>
+                            <label for="selTheme">Theme (this browser only)</label>
+                        </div>
                         <div class="field-group">
                             <input id="fldHostname" name="hostname" type="text" data-bind="general.hostname" length=32 placeholder="Host Name">
                             <label for="fldHostname">Host Name</label>
@@ -527,6 +535,7 @@
                                                 <option value="14">Gate (1-button left)</option>
                                                 <option value="15">Gate (1-button center)</option>
                                                 <option value="16">Gate (1-button right)</option>
+                                                <option value="17">Dimmable Light</option>
 
                                             </select>
                                             <label for="selShadeType">Type</label>
@@ -539,10 +548,10 @@
                                 </div>
                                 <div id="divSomfyButtons" class="shadectl-buttons" style="float:right;margin-top:-18px;position:relative">
                                     <div style="display:inline-block;margin-right:7px;position:relative;font-size:48px;"><i id="icoShade" class="somfy-shade-icon icss-window-shade" data-shadeid="0" style="--shade-position:0%;vertical-align:middle;"><span class="icss-panel-left"></span><span class="icss-panel-right"></span></i><i class="icss-window-tilt" data-tiltposition="0" style="display:none;"></i></div>
-                                    <div class="button-outline" data-cmd="up" onclick="somfy.sendCommand(parseInt(document.getElementById('spanShadeId').innerText, 10), 'up');"><i class="icss-somfy-up"></i></div>
-                                    <div class="button-outline" data-cmd="my" onclick="somfy.sendCommand(parseInt(document.getElementById('spanShadeId').innerText, 10), 'my');" style="font-size: 2em; padding: 10px;"><span>my</span></div>
-                                    <div class="button-outline" data-cmd="down" onclick="somfy.sendCommand(parseInt(document.getElementById('spanShadeId').innerText, 10), 'down');"><i class="icss-somfy-down" style="margin-top:-4px;"></i></div>
-                                    <div class="button-outline toggle-button" style="width:127px;text-align:center;border-radius:33%;font-size:2em;padding:10px;" data-cmd="toggle" onclick="somfy.sendCommand(parseInt(document.getElementById('spanShadeId').innerText, 10), 'toggle');"><i class="icss-somfy-toggle" style="margin-top:-4px;"></i></div>
+                                    <div class="button-outline" data-cmd="up" onclick="somfy.editorCommand('up');"><i class="icss-somfy-up"></i></div>
+                                    <div class="button-outline" data-cmd="my" onclick="somfy.editorCommand('my');" style="font-size: 2em; padding: 10px;"><span>my</span></div>
+                                    <div class="button-outline" data-cmd="down" onclick="somfy.editorCommand('down');"><i class="icss-somfy-down" style="margin-top:-4px;"></i></div>
+                                    <div class="button-outline toggle-button" style="width:127px;text-align:center;border-radius:33%;font-size:2em;padding:10px;" data-cmd="toggle" onclick="somfy.editorCommand('toggle');"><i class="icss-somfy-toggle" style="margin-top:-4px;"></i></div>
                                 </div>
                             </div>
                             <div class="field-group" style="padding:0px;">

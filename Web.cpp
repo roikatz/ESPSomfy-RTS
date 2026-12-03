@@ -348,6 +348,7 @@ void Web::handleShadeCommand(WebServer& server) {
   uint8_t target = 255;
   uint8_t stepSize = 0;
   int8_t repeat = -1;
+  bool raw = false;
   somfy_commands command = somfy_commands::My;
   if (method == HTTP_GET || method == HTTP_PUT || method == HTTP_POST) {
     if (server.hasArg("shadeId")) {
@@ -356,6 +357,7 @@ void Web::handleShadeCommand(WebServer& server) {
       else if (server.hasArg("target")) target = atoi(server.arg("target").c_str());
       if (server.hasArg("repeat")) repeat = atoi(server.arg("repeat").c_str());
       if(server.hasArg("stepSize")) stepSize = atoi(server.arg("stepSize").c_str());
+      if(server.hasArg("raw")) raw = server.arg("raw") == "true" || server.arg("raw") == "1";
     }
     else if (server.hasArg("plain")) {
       Serial.println("Sending Shade Command");
@@ -378,6 +380,7 @@ void Web::handleShadeCommand(WebServer& server) {
         }
         if (obj.containsKey("repeat")) repeat = obj["repeat"].as<uint8_t>();
         if(obj.containsKey("stepSize")) stepSize = obj["stepSize"].as<uint8_t>();
+        if(obj.containsKey("raw")) raw = obj["raw"].as<bool>();
       }
     }
     else server.send(500, _encoding_json, F("{\"status\":\"ERROR\",\"desc\":\"No shade object supplied.\"}"));
@@ -388,6 +391,8 @@ void Web::handleShadeCommand(WebServer& server) {
       // Send the command to the shade.
       if (target <= 100)
           shade->moveToTarget(shade->transformPosition(target));
+      else if(raw)
+          shade->sendRawCommand(command, repeat > 0 ? repeat : shade->repeats);
       else
           shade->sendCommand(command, repeat > 0 ? repeat : shade->repeats, stepSize);
       JsonResponse resp;
@@ -412,8 +417,10 @@ void Web::handleRepeatCommand(WebServer& server) {
   uint8_t groupId = 255;
   uint8_t stepSize = 0;
   int8_t repeat = -1;
+  bool raw = false;
   somfy_commands command = somfy_commands::My;
   if (method == HTTP_GET || method == HTTP_PUT || method == HTTP_POST) {
+    if(server.hasArg("raw")) raw = server.arg("raw") == "true" || server.arg("raw") == "1";
     if(server.hasArg("shadeId")) shadeId = atoi(server.arg("shadeId").c_str());
     else if(server.hasArg("groupId")) groupId = atoi(server.arg("groupId").c_str());
     if(server.hasArg("command")) command = translateSomfyCommand(server.arg("command"));
@@ -436,6 +443,7 @@ void Web::handleRepeatCommand(WebServer& server) {
             command = translateSomfyCommand(scmd);
         }
         if (obj.containsKey("repeat")) repeat = obj["repeat"].as<uint8_t>();
+        if(obj.containsKey("raw")) raw = obj["raw"].as<bool>();
       }
     }
     //DynamicJsonDocument sdoc(512);
@@ -449,7 +457,8 @@ void Web::handleRepeatCommand(WebServer& server) {
       if(shade->shadeType == shade_types::garage1 && command == somfy_commands::Prog) command = somfy_commands::Toggle;
       if(!shade->isLastCommand(command)) {
         // We are going to send this as a new command.
-        shade->sendCommand(command, repeat >= 0 ? repeat : shade->repeats, stepSize);
+        if(raw) shade->sendRawCommand(command, repeat >= 0 ? repeat : shade->repeats);
+        else shade->sendCommand(command, repeat >= 0 ? repeat : shade->repeats, stepSize);
       }
       else {
         shade->repeatFrame(repeat >= 0 ? repeat : shade->repeats);

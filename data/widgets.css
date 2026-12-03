@@ -156,6 +156,7 @@
 .shadectl-buttons[data-shadetype="6"] > .cmd-button[data-cmd="sunflag"],
 .shadectl-buttons[data-shadetype="5"] > .cmd-button[data-cmd="sunflag"],
 .shadectl-buttons[data-shadetype="9"] > .cmd-button[data-cmd="sunflag"],
+.shadectl-buttons[data-shadetype="17"] > .cmd-button[data-cmd="sunflag"],
 .shadectl-buttons[data-shadetype="9"] > .button-outline[data-cmd="my"],
 .shadectl-buttons[data-shadetype="9"] > .button-outline[data-cmd="up"],
 .shadectl-buttons[data-shadetype="9"] > .button-outline[data-cmd="down"],
@@ -194,6 +195,7 @@
 .somfyShadeCtl[data-shadetype="15"] .shadectl-mypos,
 .somfyShadeCtl[data-shadetype="16"] .shadectl-mypos,
 .somfyShadeCtl[data-shadetype="9"] .shadectl-mypos,
+.somfyShadeCtl[data-shadetype="17"] .shadectl-mypos,
 .somfyShadeCtl[data-tilt="3"] .shadectl-mypos .my-pos,
 .somfyShadeCtl:not([data-shadetype="1"]) .shadectl-mypos .my-pos-tilt,
 .somfyShadeCtl[data-tilt="0"] .shadectl-mypos .my-pos-tilt {
@@ -254,6 +256,8 @@
 #somfyShade[data-proto="8"] #divGPIOMy,
 #somfyShade[data-bitlength="56"] #divStepSettings,
 #somfyShade[data-shadetype="5"] #divStepSettings,
+#somfyShade[data-shadetype="17"] #divStepSettings,
+#somfyShade[data-shadetype="17"] #divSimMy,
 #somfyShade[data-shadetype="14"] #divStepSettings,
 #somfyShade[data-shadetype="15"] #divStepSettings,
 #somfyShade[data-shadetype="16"] #divStepSettings,
@@ -358,4 +362,11 @@ span.tabname-virtual-remote:after {
     span.tabname-virtual-remote:after {
         content: "Remote";
     }
+}
+
+.hold-button {
+    touch-action: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
 }

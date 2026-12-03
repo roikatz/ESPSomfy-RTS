@@ -70,7 +70,8 @@ enum class shade_types : byte {
   rgate = 0x0D,
   lgate1 = 0x0E,
   cgate1 = 0x0F,
-  rgate1 = 0x10
+  rgate1 = 0x10,
+  dimlight = 0x11
 };
 enum class tilt_types : byte {
   none = 0x00,
@@ -283,6 +284,7 @@ class SomfyShade : public SomfyRemote {
     bool settingPos = false;
     bool settingTiltPos = false;
     uint32_t awaitMy = 0;
+    bool sendingRaw = false;
   public:
     uint8_t roomId = 0;
     int8_t sortOrder = 0;
@@ -326,6 +328,8 @@ class SomfyShade : public SomfyRemote {
     void setTarget(float target);
     bool isAtTarget();
     bool isToggle();
+    bool isDimLight() { return this->shadeType == shade_types::dimlight; }
+    void sendRawCommand(somfy_commands cmd, uint8_t repeat);
     void moveToTarget(float pos, float tilt = -1.0f);
     void moveToTiltTarget(float target);
     void sendTiltCommand(somfy_commands cmd);
