@@ -20,6 +20,8 @@ env:
 jobs:
   littlefs:
     name: LittleFS
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
 
     steps:

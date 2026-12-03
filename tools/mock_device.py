@@ -208,6 +208,16 @@ class Api(SimpleHTTPRequestHandler):
                         startingAddress=100000, transceiver=transceiver, rooms=[],
                         shades=list(shades.values()), groups=[], repeaters=[]))
 
+    def api_getReleases(self, args):
+        version = dict(name='v2.4.8', major=2, minor=4, build=8, suffix='')
+        self.reply(dict(fwVersion=version, appVersion=version, releases=[dict(
+            id='1', name='v2.4.8 (mock)', draft=False, preRelease=False, main=False, hasFS=True,
+            hwVersions='32,s3', version=version)]))
+
+    def api_saveRadio(self, args):
+        transceiver['config'].update(args.get('config', {}))
+        self.reply(transceiver)
+
     def api_shades(self, args):
         self.reply(list(shades.values()))
 

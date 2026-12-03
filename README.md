@@ -1,4 +1,4 @@
-# ESPSomfy-RTS <image src="https://user-images.githubusercontent.com/47839015/218898940-3541b360-5c49-4e38-a918-392cd0408b76.png" align="right" style="width:177px;display:inline-block;float:right"></image>
+# ESPSomfy-RTS (Fork) <image src="https://user-images.githubusercontent.com/47839015/218898940-3541b360-5c49-4e38-a918-392cd0408b76.png" align="right" style="width:177px;display:inline-block;float:right"></image>
 
 A controller for Somfy RTS blinds and shades that supports up to 32 individual shades and 16 groups over 433MHz RTx protocols.  If you have IO Home Control motors this project is not for you but you can use the IO Remote protocol to connect the ESPSomfy RTS device to a disected remote.  Look in the [Wiki](https://github.com/rstrouse/ESPSomfy-RTS/wiki/Controlling-Motors-with-GPIO) for options and verify whether the solution is workable for you.
 
@@ -84,6 +84,11 @@ Configuration of the Transceiver is done with the ELECHOUSE_CC1101 library which
 
 
 # Fork additions
+
+This is a fork of [rstrouse/ESPSomfy-RTS](https://github.com/rstrouse/ESPSomfy-RTS).  **GitHub Update** on the device installs releases published on [roikatz/ESPSomfy-RTS](https://github.com/roikatz/ESPSomfy-RTS/releases), not the original project.  Publishing a release there builds and attaches the binaries (GitHub Actions must be enabled).  The device only reports an update when the release tag is higher than its installed version.
+
+## Radio preset
+Radio > Transceiver > **Load My Radio Preset** fills in this fork's CC1101 wiring and tuning for an original ESP32.  Press **Save Radio** to apply it.
 
 ## Dimmable Light
 Add a shade, choose the type **Dimmable Light**, and save it.  My, Up and Down are always transmitted exactly as pressed, there is no position or favorite tracking, and holding a button keeps repeating it so you can dim.
