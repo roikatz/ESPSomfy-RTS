@@ -224,9 +224,24 @@ void Web::handleStreamFile(WebServer &server, const char *filename, const char *
     Serial.print("Error opening");
     Serial.println(filename);
     server.send(500, _encoding_text, "Error opening file");
+    return;
   }
   esp_task_wdt_delete(NULL);
-  server.streamFile(file, encoding);
+  // Not server.streamFile(): it loops forever when a damaged file stops returning data.
+  size_t left = file.size();
+  server.setContentLength(left);
+  server.send(200, encoding, "");
+  WiFiClient client = server.client();
+  uint8_t buff[1024];
+  while(left > 0) {
+    int len = file.read(buff, left < sizeof(buff) ? left : sizeof(buff));
+    if(len <= 0 || client.write(buff, len) != (size_t)len) {
+      Serial.printf("Error sending %s\n", filename);
+      client.stop();
+      break;
+    }
+    left -= len;
+  }
   file.close();
   esp_task_wdt_add(NULL);
   esp_task_wdt_reset();
@@ -2151,6 +2166,7 @@ void Web::begin() {
       else if(upload.status == UPLOAD_FILE_ABORTED) {
         Serial.printf("Upload of %s aborted\n", upload.filename.c_str());
         Update.abort();
+        LittleFS.end(); LittleFS.begin(); // The partition was rewritten underneath us: remount first.
         somfy.commit();
       }
       else if (upload.status == UPLOAD_FILE_WRITE) {
@@ -2165,9 +2181,11 @@ void Web::begin() {
         if (Update.end(true)) { //true to set the size to the current progress
           webServer.uploadSuccess = true;
           Serial.printf("Update Success: %u\nRebooting...\n", upload.totalSize);
+          LittleFS.end(); LittleFS.begin(); // The partition was rewritten underneath us: remount first.
           somfy.commit();
         }
         else {
+          LittleFS.end(); LittleFS.begin(); // The partition was rewritten underneath us: remount first.
           somfy.commit();
           Update.printError(Serial);
         }

@@ -3,6 +3,7 @@
 #include <Update.h>
 #include <HTTPClient.h>
 #include <esp_task_wdt.h>
+#include <LittleFS.h>
 #include "ConfigSettings.h"
 #include "GitOTA.h"
 #include "Utils.h"
@@ -430,6 +431,7 @@ bool GitUpdater::beginUpdate(const char *version) {
     this->lockFS = true;
     this->error = this->downloadFile();
     this->lockFS = false;
+    LittleFS.end(); LittleFS.begin(); // The partition was rewritten underneath us: remount first.
     if(this->error == 0) {
       settings.fwVersion.parse(version);
       delay(100);
@@ -451,6 +453,7 @@ bool GitUpdater::recoverFilesystem() {
   this->lockFS = true;
   this->error = this->downloadFile();
   this->lockFS = false;
+  LittleFS.end(); LittleFS.begin(); // The partition was rewritten underneath us: remount first.
   if(this->error == 0) {
     delay(100);
     Serial.println("Committing Configuration...");
