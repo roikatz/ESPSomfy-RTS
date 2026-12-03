@@ -1155,6 +1155,7 @@ class UIBinder {
         let divHome = document.getElementById('divHomePnl');
         divHome.style.display = 'none';
         divCfg.style.display = '';
+        document.getElementById('divContainer').classList.add('config-open');
         document.getElementById('icoConfig').className = 'icss-home';
         if (sockIsOpen) socket.send('join:0');
         let overlay = ui.waitMessage(document.getElementById('divSecurityOptions'));
@@ -1174,6 +1175,7 @@ class UIBinder {
         let divHome = document.getElementById('divHomePnl');
         divHome.style.display = '';
         divCfg.style.display = 'none';
+        document.getElementById('divContainer').classList.remove('config-open');
         document.getElementById('icoConfig').className = 'icss-gear';
         if (sockIsOpen) socket.send('leave:0');
         general.setSecurityConfig({ type: 0, username: '', password: '', pin: '', permissions: 0 });

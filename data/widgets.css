@@ -429,3 +429,49 @@ span.tabname-virtual-remote:after {
 #divContainer #selShadeType { min-width: 190px; }
 #divContainer #selRadioProto { margin-right: 8px; }
 #divContainer #selVersion { width: 86% !important; font-size: 1.4em !important; }
+
+/* Wider layouts, chosen by the width of the window.  Below 600px nothing changes. */
+@media (min-width: 600px) {
+    #divContainer.main.config-open[data-auth="true"] { max-width: 560px; }
+    #divContainer.main[data-auth="true"]:not(.config-open) { max-width: 760px; width: calc(100% - 24px); }
+    /* Wrapping rows rather than a grid, so a row that is not full stays centered. */
+    #divHomePnl #divGroupControls, #divHomePnl #divShadeControls {
+        display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 14px;
+    }
+    #divHomePnl #divGroupControls:not(:empty) { margin-bottom: 14px; }
+    #divHomePnl .somfyShadeCtl, #divHomePnl .somfyGroupCtl {
+        flex-wrap: wrap; align-content: space-between; height: auto; min-height: 148px; padding: 10px 12px 12px;
+        border: 1px solid var(--card-border); border-radius: 16px; background: var(--card-bg);
+        flex: 0 0 calc((100% - 14px) / 2); min-width: 0;
+    }
+    #divHomePnl .somfyShadeCtl .shade-name { flex: 1 1 0; width: auto; min-width: 0; }
+    #divHomePnl .somfyGroupCtl .group-name { flex: 1 1 100%; }
+    #divHomePnl .shadectl-name, #divHomePnl .groupctl-name { overflow: hidden; text-overflow: ellipsis; }
+    #divHomePnl .somfyShadeCtl .shadectl-buttons, #divHomePnl .somfyGroupCtl .groupctl-buttons {
+        flex: 1 0 100%; display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 8px;
+    }
+}
+@media (min-width: 1000px) {
+    #divContainer.main[data-auth="true"]:not(.config-open) { max-width: 1060px; }
+    #divHomePnl .somfyShadeCtl, #divHomePnl .somfyGroupCtl { flex-basis: calc((100% - 28px) / 3); }
+}
+/* Touch screens get bigger targets, and hover effects only where there is a pointer to hover. */
+@media (min-width: 600px) and (pointer: coarse) {
+    #divHomePnl .shadectl-buttons .button-outline, #divHomePnl .groupctl-buttons .button-outline { min-width: 52px; min-height: 52px; }
+    #divHomePnl .shadectl-buttons, #divHomePnl .groupctl-buttons { gap: 18px; }
+}
+@media (min-width: 600px) and (hover: hover) {
+    #divHomePnl .somfyShadeCtl:hover, #divHomePnl .somfyGroupCtl:hover { border-color: #00bcd4; }
+    #divHomePnl .cmd-button:hover { filter: brightness(1.1); }
+}
+:root { --card-bg: #fbfcfd; --card-border: #dde3e8; }
+:root[data-theme="dark"] { --card-bg: #24282c; --card-border: #3a4047; }
+@media (min-width: 600px) {
+    #divContainer #divHomePnl .shadectl-name, #divContainer #divHomePnl .groupctl-name { color: var(--card-name); }
+    #divHomePnl .shadectl-buttons .button-outline:not(.my-button):not(.toggle-button),
+    #divHomePnl .groupctl-buttons .button-outline:not(.my-button) {
+        display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; font-size: 1.9em;
+    }
+}
+:root { --card-name: #4a525b; }
+:root[data-theme="dark"] { --card-name: #d8dbdf; }
