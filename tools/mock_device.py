@@ -245,7 +245,7 @@ class Api(SimpleHTTPRequestHandler):
         if shade:
             shade.update({k: v for k, v in args.items() if k in shade and k != 'shadeId'})
             if shade['shadeType'] == DIMLIGHT:
-                shade.update(tiltType=0, direction=0, target=shade['position'])
+                shade.update(tiltType=0, direction=0, position=50, target=50)
             self.reply(shade)
 
     def api_deleteShade(self, args):

@@ -211,6 +211,29 @@ var theme = {
 theme.apply();
 if (theme.media && theme.media.addEventListener) theme.media.addEventListener('change', () => theme.apply());
 document.addEventListener('DOMContentLoaded', () => theme.sync());
+// How the home page draws devices: as a hand held remote (up, my, down) or as the detailed
+// rows.  A per-browser preference like the theme.
+var homeStyle = {
+    get() {
+        try { return localStorage.getItem('homeStyle') || 'remote'; }
+        catch (err) { return this.current || 'remote'; }
+    },
+    set(value) {
+        this.current = value;
+        try { localStorage.setItem('homeStyle', value); } catch (err) { console.log(err); }
+        this.apply(value);
+    },
+    apply(value) {
+        value = value || this.get();
+        document.documentElement.setAttribute('data-home', value);
+        let sel = document.getElementById('selHomeStyle');
+        if (sel) sel.value = value;
+    },
+    // Toggle only and up/down only devices keep their own buttons.
+    fits(shadeType) { return ![5, 9, 10, 14, 15, 16].includes(shadeType); }
+};
+homeStyle.apply();
+document.addEventListener('DOMContentLoaded', () => homeStyle.apply());
 function makeBool(val) {
     if (typeof val === 'boolean') return val;
     if (typeof val === 'undefined') return false;
@@ -2402,7 +2425,7 @@ class Somfy {
             divCfg += `<div class="button-outline" onclick="somfy.deleteShade(${shade.shadeId});"><i class="icss-trash"></i></div>`;
             divCfg += '</div>';
 
-            divCtl += `<div class="somfyShadeCtl" style="${roomId === 0 || roomId === room.roomId ? '' : 'display:none'}" data-shadeId="${shade.shadeId}" data-roomid="${shade.roomId}" data-direction="${shade.direction}" data-remoteaddress="${shade.remoteAddress}" data-position="${shade.position}" data-target="${shade.target}" data-mypos="${shade.myPos}" data-mytiltpos="${shade.myTiltPos}" data-shadetype="${shade.shadeType}" data-tilt="${shade.tiltType}" data-flipposition="${shade.flipPosition ? 'true' : 'false'}"`;
+            divCtl += `<div class="somfyShadeCtl${homeStyle.fits(shade.shadeType) ? ' remote-ctl' : ''}" style="${roomId === 0 || roomId === room.roomId ? '' : 'display:none'}" data-shadeId="${shade.shadeId}" data-roomid="${shade.roomId}" data-direction="${shade.direction}" data-remoteaddress="${shade.remoteAddress}" data-position="${shade.position}" data-target="${shade.target}" data-mypos="${shade.myPos}" data-mytiltpos="${shade.myTiltPos}" data-shadetype="${shade.shadeType}" data-tilt="${shade.tiltType}" data-flipposition="${shade.flipPosition ? 'true' : 'false'}"`;
             divCtl += ` data-windy="${(shade.flags & 0x10) === 0x10 ? 'true' : 'false'}" data-sunny=${(shade.flags & 0x20) === 0x20 ? 'true' : 'false'}`;
             if (shade.tiltType !== 0) {
                 divCtl += ` data-tiltposition="${shade.tiltPosition}" data-tiltdirection="${shade.tiltDirection}" data-tilttarget="${shade.tiltTarget}"`;
@@ -2725,7 +2748,7 @@ class Somfy {
                 divCfg += `<div class="button-outline" onclick="somfy.deleteGroup(${group.groupId});"><i class="icss-trash"></i></div>`;
                 divCfg += '</div>';
 
-                divCtl += `<div class="somfyGroupCtl" style="${roomId === 0 || roomId === room.roomId ? '' : 'display:none'}" data-groupId="${group.groupId}" data-roomid="${group.roomId}" data-remoteaddress="${group.remoteAddress}">`;
+                divCtl += `<div class="somfyGroupCtl remote-ctl" style="${roomId === 0 || roomId === room.roomId ? '' : 'display:none'}" data-groupId="${group.groupId}" data-roomid="${group.roomId}" data-remoteaddress="${group.remoteAddress}">`;
                 divCtl += `<div class="group-name">`;
                 divCtl += `<span class="groupctl-room">${room.name}</span>`;
                 divCtl += `<span class="groupctl-name">${group.name}</span>`;

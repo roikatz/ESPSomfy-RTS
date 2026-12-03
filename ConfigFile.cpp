@@ -853,6 +853,7 @@ bool ShadeConfigFile::readShadeRecord(SomfyShade *shade) {
   else if(shade->tiltType == tilt_types::tiltonly) {
     shade->myPos = shade->currentPos = shade->target = 100.0f;
   }
+  else if(shade->isDimLight()) shade->currentPos = shade->target = 50.0f; // See SomfyShade::fromJSON.
   pref.end();
   if(shade->proto == radio_proto::GP_Relay || shade->proto == radio_proto::GP_Remote) {
     pinMode(shade->gpioUp, OUTPUT);

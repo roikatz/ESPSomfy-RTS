@@ -475,3 +475,61 @@ span.tabname-virtual-remote:after {
 }
 :root { --card-name: #4a525b; }
 :root[data-theme="dark"] { --card-name: #d8dbdf; }
+
+/* Remote style home page: each device is drawn like a hand held remote with up, my and down. */
+:root { --remote-case: #eef0f2; --remote-edge: #c5cbd1; --remote-face: #fff; --remote-ink: #1d2a3a; }
+:root[data-theme="dark"] { --remote-case: #2b3036; --remote-edge: #4a525b; --remote-face: #383e46; --remote-ink: #e8ebee; }
+:root[data-home="remote"] #divContainer #divHomePnl #divGroupControls,
+:root[data-home="remote"] #divContainer #divHomePnl #divShadeControls {
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; align-content: flex-start; gap: 18px 14px;
+}
+:root[data-home="remote"] #divContainer #divHomePnl #divGroupControls:not(:empty) { margin-bottom: 18px; }
+:root[data-home="remote"] #divContainer #divHomePnl .somfyShadeCtl:not(.remote-ctl) { flex: 1 0 100%; }
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl {
+    display: flex; flex-direction: column; align-items: center; flex: 0 0 150px;
+    height: auto; min-height: 0; padding: 0; border: 0; background: transparent;
+}
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .shade-icon,
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .shadectl-mypos,
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .groupctl-shades,
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .button-light,
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .button-sunflag,
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .cmd-button.button-outline[data-cmd="toggle"] { display: none; }
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .shade-name,
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .group-name {
+    flex: 0 0 auto; width: 100%; padding: 0 0 6px; text-align: center;
+}
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .shadectl-name,
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .groupctl-name { overflow: hidden; text-overflow: ellipsis; color: var(--card-name); }
+/* The casing, with the four channel dots under the buttons. */
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .shadectl-buttons,
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .groupctl-buttons {
+    display: flex; flex-direction: column; align-items: center; flex: 0 0 auto; float: none; gap: 0; margin: 0;
+    padding: 16px 20px 14px; background: var(--remote-case); border: 1px solid var(--remote-edge);
+    border-radius: 34px 34px 44px 44px; box-shadow: 0 6px 14px rgba(0,0,0,.18);
+}
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .cmd-button.button-outline {
+    display: flex; justify-content: center; box-sizing: border-box; width: 96px; margin: 0; cursor: pointer;
+    background: var(--remote-face); color: var(--remote-ink); border: 1px solid var(--remote-edge);
+    touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .cmd-button.hold-button { touch-action: none; }
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .cmd-button[data-cmd="up"] { height: 118px; align-items: flex-end; padding: 0 0 38px; border-radius: 30px 30px 4px 4px; }
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .cmd-button[data-cmd="down"] { height: 118px; align-items: flex-start; padding: 38px 0 0; border-radius: 4px 4px 30px 30px; }
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .cmd-button[data-cmd="my"] {
+    position: relative; z-index: 1; align-items: center; width: 66px; height: 66px; margin: -23px 0; padding: 0 0 5px !important;
+    font-size: 26px !important; font-weight: bold; line-height: 1; border-radius: 50%; box-shadow: 0 0 0 4px var(--remote-case), 0 3px 6px rgba(0,0,0,.2);
+}
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .cmd-button[data-cmd="up"] > i,
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .cmd-button[data-cmd="down"] > i { display: none; }
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .cmd-button[data-cmd="up"]::after,
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .cmd-button[data-cmd="down"]::after {
+    content: ""; width: 22px; height: 22px; border: solid var(--remote-ink); border-width: 4px 0 0 4px; border-radius: 3px;
+}
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .cmd-button[data-cmd="up"]::after { transform: rotate(45deg); }
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .cmd-button[data-cmd="down"]::after { transform: rotate(225deg); }
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .cmd-button.button-outline:active { background: #00bcd4; border-color: #00bcd4; filter: none; }
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .shadectl-buttons::after,
+:root[data-home="remote"] #divContainer #divHomePnl .remote-ctl .groupctl-buttons::after {
+    content: "\2022\00a0\00a0\2022\00a0\00a0\2022\00a0\00a0\2022"; margin-top: 12px; color: var(--remote-ink); opacity: .7; font-size: 14px;
+}

@@ -9,9 +9,9 @@
     <title>ESPSomfy RTS (Fork)</title>
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
 
-    <link rel="stylesheet" href="main.css?v=2.4.7j" type="text/css" />
-    <link rel="stylesheet" href="widgets.css?v=2.4.7j" type="text/css" />
-    <link rel="stylesheet" href="icons.css?v=2.4.7j" type="text/css" />
+    <link rel="stylesheet" href="main.css?v=2.4.7k" type="text/css" />
+    <link rel="stylesheet" href="widgets.css?v=2.4.7k" type="text/css" />
+    <link rel="stylesheet" href="icons.css?v=2.4.7k" type="text/css" />
     <link rel="icon" type="image/png" href="favicon.png" />
 
     <!-- iPad retina icon -->
@@ -115,7 +115,7 @@
           rel="apple-touch-startup-image">
 
 
-    <script type="text/javascript" src="index.js?v=2.4.7j"></script>
+    <script type="text/javascript" src="index.js?v=2.4.7k"></script>
 </head>
 <body>
     <div id="divContainer" class="container main" data-auth="false">
@@ -152,6 +152,13 @@
                                 <option value="dark">Dark</option>
                             </select>
                             <label for="selTheme">Theme (this browser only)</label>
+                        </div>
+                        <div class="field-group">
+                            <select id="selHomeStyle" style="width:100%;" onchange="homeStyle.set(this.value);">
+                                <option value="remote">Remote (up, my, down)</option>
+                                <option value="detailed">Detailed (positions and extra buttons)</option>
+                            </select>
+                            <label for="selHomeStyle">Home page style (this browser only)</label>
                         </div>
                         <div class="field-group">
                             <input id="fldHostname" name="hostname" type="text" data-bind="general.hostname" length=32 placeholder="Host Name">
@@ -244,6 +251,10 @@
                             <div style="font-size:17px;">
                                 <span style="text-align:right;display:inline-block;color:#00bcd4;width:127px;">Application:</span>
                                 <span id="spanAppVersion" style="padding-left:4px;display:inline-block;text-align:left;width:120px;">v-.--</span>
+                            </div>
+                            <div style="font-size:17px;">
+                                <span style="text-align:right;display:inline-block;color:#00bcd4;width:127px;">Fork by:</span>
+                                <span style="padding-left:4px;display:inline-block;text-align:left;width:120px;">Roi Katz</span>
                             </div>
                         </div>
                         <div style="display:inline-block;font-size:12px;padding-top:10px;padding-left:37px;">

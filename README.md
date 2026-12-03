@@ -85,15 +85,18 @@ Configuration of the Transceiver is done with the ELECHOUSE_CC1101 library which
 
 # Fork additions
 
-This is a fork of [rstrouse/ESPSomfy-RTS](https://github.com/rstrouse/ESPSomfy-RTS).  **GitHub Update** on the device installs releases published on [roikatz/ESPSomfy-RTS](https://github.com/roikatz/ESPSomfy-RTS/releases), not the original project.  Publishing a release there builds and attaches the binaries (GitHub Actions must be enabled).  The device only reports an update when the release tag is higher than its installed version.
+This is a fork of [rstrouse/ESPSomfy-RTS](https://github.com/rstrouse/ESPSomfy-RTS).  Fork contributor: **Roi Katz** ([@roikatz](https://github.com/roikatz)).  **GitHub Update** on the device installs releases published on [roikatz/ESPSomfy-RTS](https://github.com/roikatz/ESPSomfy-RTS/releases), not the original project.  Publishing a release there builds and attaches the binaries (GitHub Actions must be enabled).  The device only reports an update when the release tag is higher than its installed version.
 
 ## Radio preset
 Radio > Transceiver > **Load My Radio Preset** fills in this fork's CC1101 wiring and tuning for an original ESP32.  Press **Save Radio** to apply it.
 
 ## Dimmable Light
-Add a shade, choose the type **Dimmable Light**, and save it.  My, Up and Down are always transmitted exactly as pressed, there is no position or favorite tracking, and holding a button keeps repeating it so you can dim.
+Add a shade, choose the type **Dimmable Light**, and save it.  My, Up and Down are always transmitted exactly as pressed, there is no position or favorite tracking, and holding a button keeps repeating it so you can dim.  It always reports a position of 50%, so that Home Assistant keeps both its open (Up) and close (Down) buttons enabled; stop sends My.
 
 To pair, press **Pair Shade** and keep the method on **Pair with My (power cycle)**.  Power cycle the receiver, then hold **Hold My** until it confirms.
+
+## Remote style
+The home page draws each device like a hand held remote, with just up, my and down.  Choose *Detailed* under System > Options > Home page style for positions and the extra buttons.  Devices that only have a toggle or up/down buttons keep their detailed row.  The choice is remembered per browser.
 
 ## Dark mode
 System > Options > Theme.  The setting is stored in each browser, not on the device.

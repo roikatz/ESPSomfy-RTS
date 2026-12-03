@@ -8,6 +8,8 @@
 
 // The GitHub repository this fork checks and installs updates from.
 #define GIT_REPO "roikatz/ESPSomfy-RTS"
+// Credit shown to discovery clients: the original author and this fork's contributor.
+#define FORK_MANUFACTURER "rstrouse, fork by Roi Katz"
 #define GIT_MAX_RELEASES 5
 #define GIT_STATUS_READY 0
 #define GIT_STATUS_CHECK 1

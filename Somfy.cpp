@@ -1481,7 +1481,7 @@ void SomfyShade::publishDisco() {
   JsonObject dobj = obj.createNestedObject("device");
   dobj["hw_version"] = settings.fwVersion.name;
   dobj["name"] = settings.hostname;
-  dobj["mf"] = "rstrouse";
+  dobj["mf"] = FORK_MANUFACTURER;
   JsonArray arrids = dobj.createNestedArray("identifiers");
   //snprintf(topic, sizeof(topic), "mqtt_espsomfyrts_%s_shade%d", settings.serverId, this->shadeId);
   snprintf(topic, sizeof(topic), "mqtt_espsomfyrts_%s", settings.serverId);
@@ -3357,7 +3357,9 @@ int8_t SomfyShade::fromJSON(JsonObject &obj) {
       this->tiltType = tilt_types::none;
       this->settingMyPos = this->settingPos = this->settingTiltPos = false;
       this->direction = this->tiltDirection = 0;
-      this->target = this->currentPos;
+      // A light has no position.  Report the middle, otherwise Home Assistant sees it as
+      // fully open or closed and disables Up or Down.
+      this->currentPos = this->target = 50.0f;
       this->tiltTarget = this->currentTiltPos;
     }
   }
