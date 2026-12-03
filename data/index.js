@@ -193,14 +193,24 @@ var theme = {
         value = value || this.get();
         let dark = value === 'dark' || (value === 'auto' && this.media !== null && this.media.matches);
         document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        this.sync();
+    },
+    // The header button flips between light and dark.  Auto stays available in System > Options.
+    toggle() { this.set(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); },
+    sync() {
+        let sel = document.getElementById('selTheme');
+        if (sel) sel.value = this.get();
+        let btn = document.getElementById('btnTheme');
+        if (!btn) return;
+        let dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        btn.firstElementChild.textContent = dark ? '☀' : '☾';
+        btn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+        btn.setAttribute('aria-label', btn.title);
     }
 };
 theme.apply();
 if (theme.media && theme.media.addEventListener) theme.media.addEventListener('change', () => theme.apply());
-document.addEventListener('DOMContentLoaded', () => {
-    let sel = document.getElementById('selTheme');
-    if (sel) sel.value = theme.get();
-});
+document.addEventListener('DOMContentLoaded', () => theme.sync());
 function makeBool(val) {
     if (typeof val === 'boolean') return val;
     if (typeof val === 'undefined') return false;
@@ -1974,7 +1984,8 @@ class Somfy {
         for (let i = 0; i < btns.length; i++) {
             let cmd = btns[i].getAttribute('data-cmd');
             if (cmd === 'toggle') continue;
-            this.holdCommand(btns[i], () => parseInt(document.getElementById('spanShadeId').innerText, 10), cmd, false, () => this.isEditingLight());
+            this.holdCommand(btns[i], () => parseInt(document.getElementById('spanShadeId').innerText, 10), cmd, false, () => this.isEditingLight(),
+                () => document.getElementById('cbKeepSending').checked);
         }
     }
     isEditingLight() { return parseInt(document.getElementById('divSomfyButtons').getAttribute('data-shadetype'), 10) === 17; }
@@ -1984,31 +1995,61 @@ class Somfy {
         this.sendCommand(parseInt(document.getElementById('spanShadeId').innerText, 10), command);
     }
     // Sends a command when the button is pressed and keeps repeating it with /repeatCommand
-    // until the button is released, like holding the button on a physical remote.
-    holdCommand(el, getShadeId, command, raw, enabled) {
+    // until the button is released, like holding the button on a physical remote.  When
+    // keep() is true one click starts it and it runs until Stop is pressed.
+    holdCommand(el, getShadeId, command, raw, enabled, keep) {
         const maxHold = 30000; // Never transmit forever if a release event gets lost.
         el.classList.add('hold-button');
         el.addEventListener('pointerdown', (event) => {
             if (event.button !== 0 || (enabled && !enabled())) return;
             event.preventDefault();
+            // Only one command is kept sending at a time.  Clicking its button again stops it.
+            if (this.kept) {
+                let same = this.kept.el === el;
+                this.kept.release();
+                if (same) return;
+            }
             let shadeId = getShadeId();
             let started = Date.now();
             let held = true;
+            let keeping = keep ? keep() : false;
+            let bar;
+            let hidden = () => { if (document.hidden) release(); };
             let release = () => {
                 held = false;
                 window.removeEventListener('pointerup', release, true);
                 window.removeEventListener('pointercancel', release, true);
                 window.removeEventListener('blur', release);
+                document.removeEventListener('visibilitychange', hidden);
+                if (bar) bar.remove();
+                if (this.kept && this.kept.release === release) this.kept = null;
             };
-            window.addEventListener('pointerup', release, true);
-            window.addEventListener('pointercancel', release, true);
-            window.addEventListener('blur', release);
+            if (keeping) {
+                this.kept = { el: el, release: release };
+                bar = this.createSendingBar(command, release);
+                // The window may lose focus while the receiver is power cycled, so only a hidden page stops it.
+                document.addEventListener('visibilitychange', hidden);
+            }
+            else {
+                window.addEventListener('pointerup', release, true);
+                window.addEventListener('pointercancel', release, true);
+                window.addEventListener('blur', release);
+            }
             let next = (err) => {
-                if (err || !held || Date.now() - started > maxHold) return release();
+                // A kept command also ends if its button has been closed.
+                if (err || !held || Date.now() - started > maxHold || !el.isConnected) return release();
                 putJSON('/repeatCommand', { shadeId: shadeId, command: command, raw: raw }, next);
             };
             putJSON('/shadeCommand', { shadeId: shadeId, command: command, raw: raw }, next);
         });
+    }
+    createSendingBar(command, onStop) {
+        let bar = document.createElement('div');
+        bar.className = 'sending-bar';
+        bar.innerHTML = `<span>Sending ${command.charAt(0).toUpperCase() + command.slice(1)}...</span><button type="button">Stop</button>`;
+        bar.querySelector('button').addEventListener('click', onStop);
+        document.body.appendChild(bar);
+        return bar;
     }
     initPins() {
         this.loadPins('inout', document.getElementById('selTransSCKPin'));
@@ -3729,7 +3770,7 @@ class Somfy {
             html += '<ul id="ulPairMy" style="width:100%;margin:0px;padding-left:20px;font-size:14px;display:none;">';
             html += '<li>Switch off the power to the receiver and wait a few seconds.</li>';
             html += '<li>Switch the power back on.</li>';
-            html += '<li>Press and hold the My button below until the receiver confirms, for example by blinking the light. The command repeats for as long as you hold it.</li>';
+            html += '<li>Press and hold the My button below until the receiver confirms, for example by blinking the light. The command repeats for as long as you hold it. Or tick Keep sending until I stop, click once, and press Stop when it confirms.</li>';
             html += '<li>If the receiver confirmed, press the shade paired button.</li>';
             html += '<li>If nothing happens, power cycle the receiver and try again.</li>';
             html += '</ul>';
@@ -3740,6 +3781,7 @@ class Somfy {
             html += '<li>If the shade jogs, you can press the shade paired button.</li>';
             html += '<li>If the shade does not jog, try pressing the prog button again.</li>';
             html += '</ul>';
+            if (canPairWithMy) html += '<div id="divKeepPairingMy" class="keep-sending" style="display:none;"><input id="cbKeepPairingMy" type="checkbox"><label for="cbKeepPairingMy">Keep sending until I stop</label></div>';
             html += `<div class="button-container">`;
             html += `<button id="btnSendPairing" type="button" style="padding-left:20px;padding-right:20px;display:inline-block;">Prog</button>`;
             if (canPairWithMy) html += `<button id="btnSendPairingMy" type="button" style="padding-left:20px;padding-right:20px;display:none;">Hold My</button>`;
@@ -3767,11 +3809,17 @@ class Somfy {
                 document.getElementById('ulPairProg').style.display = my ? 'none' : '';
                 document.getElementById('btnSendPairingMy').style.display = my ? 'inline-block' : 'none';
                 document.getElementById('btnSendPairing').style.display = my ? 'none' : 'inline-block';
+                document.getElementById('divKeepPairingMy').style.display = my ? '' : 'none';
             };
+            let cbKeep = document.getElementById('cbKeepPairingMy');
+            cbKeep.addEventListener('change', () => {
+                document.getElementById('btnSendPairingMy').innerText = cbKeep.checked ? 'Send My' : 'Hold My';
+                if (!cbKeep.checked && this.kept) this.kept.release();
+            });
             selMethod.value = shadeType === 17 ? 'my' : 'prog';
             selMethod.addEventListener('change', setMethod);
             setMethod();
-            this.holdCommand(document.getElementById('btnSendPairingMy'), () => shadeId, 'my', true);
+            this.holdCommand(document.getElementById('btnSendPairingMy'), () => shadeId, 'my', true, null, () => cbKeep.checked);
         }
         document.getElementById('btnStopPairing').addEventListener('click', (event) => {
             console.log(this);
@@ -4504,7 +4552,7 @@ class Firmware {
         console.log(rel);
         let div = document.getElementById('divFirmwareUpdate');
         if (rel.available && rel.status === 0 && rel.checkForUpdate !== false) {
-            div.style.color = 'black';
+            div.style.color = ''; // The stylesheet picks the colour for each theme.
             div.innerHTML = `<span>Firmware ${rel.fwVersion.name} Installed<span><span style="color:red"> ${rel.latest.name} Available</span>`;
         }
         else {
@@ -4542,7 +4590,7 @@ class Firmware {
                     break;
 
                 default:
-                    div.style.color = 'black';
+                    div.style.color = ''; // The stylesheet picks the colour for each theme.
                     div.innerHTML = `Firmware ${rel.fwVersion.name} Installed`;
                     break;
             }

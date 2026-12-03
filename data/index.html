@@ -9,9 +9,9 @@
     <title>ESPSomfy RTS (Fork)</title>
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
 
-    <link rel="stylesheet" href="main.css?v=2.4.7f" type="text/css" />
-    <link rel="stylesheet" href="widgets.css?v=2.4.7f" type="text/css" />
-    <link rel="stylesheet" href="icons.css?v=2.4.7f" type="text/css" />
+    <link rel="stylesheet" href="main.css?v=2.4.7h" type="text/css" />
+    <link rel="stylesheet" href="widgets.css?v=2.4.7h" type="text/css" />
+    <link rel="stylesheet" href="icons.css?v=2.4.7h" type="text/css" />
     <link rel="icon" type="image/png" href="favicon.png" />
 
     <!-- iPad retina icon -->
@@ -115,14 +115,14 @@
           rel="apple-touch-startup-image">
 
 
-    <script type="text/javascript" src="index.js?v=2.4.7f"></script>
+    <script type="text/javascript" src="index.js?v=2.4.7h"></script>
 </head>
 <body>
     <div id="divContainer" class="container main" data-auth="false">
         <div id="divAuthenticated" style="display:none;">
             <div id="divFirmwareUpdate" class="firmware-message" style="display:none;">Firmware Update Available</div>
             <div id="divRadioError" class="header-message">Radio Not Initialized</div>
-            <h1 style="text-align: center;"><img src="icon.png" style="width:50px;float:left;margin-left:1px;margin-top:-10px;" /><span>ESPSomfy RTS</span><small style="font-size:.5em;margin-left:6px;">Fork</small><span class="button-outline" onclick="ui.toggleConfig();" style="float:right;font-size:1.25rem;display:inline-block;vertical-align:middle;width:38px;height:38px;position:relative;padding-top:4px;"><span style="vertical-align:middle;clear:both;text-align:center;display:inline-block;"><i id="icoConfig" class="icss-gear" style=""></i></span></span></h1>
+            <h1 style="text-align: center;"><img src="icon.png" style="width:50px;float:left;margin-left:1px;margin-top:-10px;" /><span>ESPSomfy RTS</span><small style="font-size:.5em;margin-left:6px;">Fork</small><span class="button-outline" onclick="ui.toggleConfig();" style="float:right;font-size:1.25rem;display:inline-block;vertical-align:middle;width:38px;height:38px;position:relative;padding-top:4px;"><span style="vertical-align:middle;clear:both;text-align:center;display:inline-block;"><i id="icoConfig" class="icss-gear" style=""></i></span></span><button id="btnTheme" type="button" class="theme-toggle" onclick="theme.toggle();"><span></span></button></h1>
             <div id="divConfigPnl" style="display:none;">
                 <div id="divWiFiStrength" style="margin-top:-10px;text-align:center;font-size:12px;">
                     <div style="display:inline-block;vertical-align:middle;">
@@ -554,6 +554,9 @@
                                     <div class="button-outline" data-cmd="down" onclick="somfy.editorCommand('down');"><i class="icss-somfy-down" style="margin-top:-4px;"></i></div>
                                     <div class="button-outline toggle-button" style="width:127px;text-align:center;border-radius:33%;font-size:2em;padding:10px;" data-cmd="toggle" onclick="somfy.editorCommand('toggle');"><i class="icss-somfy-toggle" style="margin-top:-4px;"></i></div>
                                 </div>
+                            </div>
+                            <div id="divKeepSending" class="keep-sending" style="clear:both;text-align:right;">
+                                <input id="cbKeepSending" type="checkbox" onchange="if (!this.checked && somfy.kept) somfy.kept.release();"><label for="cbKeepSending">Keep sending until I stop</label>
                             </div>
                             <div class="field-group" style="padding:0px;">
                                 <select id="selShadeRoom" data-bind="roomId" data-datatype="int" style="width:100%;"></select>

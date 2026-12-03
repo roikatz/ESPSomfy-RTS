@@ -370,3 +370,62 @@ span.tabname-virtual-remote:after {
     -webkit-user-select: none;
     user-select: none;
 }
+
+.keep-sending { font-size: 14px; padding: 4px 7px; }
+.keep-sending input { display: inline-block; width: auto; vertical-align: middle; margin-right: 6px; }
+.keep-sending label { display: inline-block; cursor: pointer; vertical-align: middle; }
+#divKeepSending { display: none; }
+#somfyShade[data-shadetype="17"] #divKeepSending { display: block; }
+.sending-bar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 10000; display: flex; align-items: center; gap: 16px; padding: 10px 12px 10px 20px; border-radius: 30px; background: #222; color: #fff; white-space: nowrap; box-shadow: 0 4px 16px rgba(0,0,0,.45); }
+.sending-bar button { width: auto; margin: 0; padding: 8px 24px; background: #d9534f; color: #fff; border: 0; border-radius: 20px; cursor: pointer; }
+#btnTheme { float: right; display: block; width: 38px; height: 38px; margin: 0 6px 0 0; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none; color: #00bcd4; font-size: 1.5rem; line-height: 38px; cursor: pointer; vertical-align: middle; }
+#btnTheme:hover { background: rgba(0,188,212,.15); }
+@media (max-width: 440px) { #divAuthenticated > h1 { font-size: 1.45em; } }
+
+/* Version banner under the header. */
+:root[data-theme="dark"] .firmware-message { color: #c4c9cf; }
+
+/* Fields, dropdowns, buttons and pop-ups. */
+:root { --field-bg: #fff; --field-border: #c3cbd3; --field-text: #333; --popup-bg: #3d444c; }
+:root[data-theme="dark"] { --field-bg: #121416; --field-border: #4a525b; --field-text: #e2e5e9; --popup-bg: #2b3036; }
+
+/* Text fields are plain boxes. */
+#divContainer input[type=text]:not(.pin-digit),
+#divContainer input[type=password]:not(.pin-digit),
+#divContainer input[type=number]:not(.pin-digit) {
+    min-height: 36px; padding: 6px 10px; margin-bottom: 16px; cursor: text;
+    background-color: var(--field-bg); color: var(--field-text);
+    border: 1px solid var(--field-border); border-radius: 6px;
+}
+/* Dropdowns are raised and carry an arrow. */
+#divContainer select {
+    min-height: 36px; padding: 6px 30px 6px 10px; margin-bottom: 16px; cursor: pointer;
+    -webkit-appearance: none; appearance: none;
+    background-color: var(--field-bg); color: var(--field-text);
+    border: 1px solid var(--field-border); border-bottom-width: 2px; border-radius: 6px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2300bcd4' stroke-width='2'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center;
+}
+#divContainer .radioPins > select { width: 74px; padding-left: 5px; padding-right: 15px; font-size: 12px; background-size: 8px 6px; background-position: right 4px center; }
+#divContainer input[type=text]:focus, #divContainer input[type=password]:focus,
+#divContainer input[type=number]:focus, #divContainer select:focus { border-color: #00bcd4; box-shadow: 0 0 0 2px rgba(0,188,212,.3); outline: 0; }
+#divContainer input:disabled, #divContainer select:disabled { opacity: .6; cursor: default; }
+
+#divContainer button[type=button]:not(#btnTheme) { min-height: 40px; border-radius: 8px; letter-spacing: .03em; }
+#divContainer button[type=button]:not(#btnTheme):hover { filter: brightness(1.08); }
+
+/* Pop-ups are solid so the page behind does not show through. */
+#divContainer div.instructions, #divContainer .inst-overlay,
+#divContainer div.info-message, #divContainer div.prompt-message,
+#divContainer div.error-message { opacity: 1; background: var(--popup-bg); color: #fff; }
+#divContainer div.instructions { z-index: 100; min-height: 100%; height: auto; }
+#divContainer .instructions li { margin-bottom: 4px; line-height: 1.35; }
+#divContainer .instructions select, #divContainer .inst-overlay select,
+#divContainer .prompt-message select { background-color: #1b1f23; color: #fff; border-color: #6b747e; }
+#divContainer .instructions label, #divContainer .inst-overlay label { color: #fff; }
+/* Dropdowns that sit in narrow columns need room for their text and the arrow. */
+#divContainer #selRadioProto, #divContainer #selRadioType { width: 96px !important; }
+#divContainer #selShadeBitLength { min-width: 98px; }
+#divContainer #selShadeType { min-width: 190px; }
+#divContainer #selRadioProto { margin-right: 8px; }
+#divContainer #selVersion { width: 86% !important; font-size: 1.4em !important; }
