@@ -55,6 +55,7 @@ def make_shade(shade_id, name, shade_type, **extra):
 shades = {1: make_shade(1, 'Hall Light', DIMLIGHT),
           2: make_shade(2, 'Patio Shade', 0, paired=True, myPos=40)}
 last_sent = {}  # shadeId -> command last transmitted
+hold_log = []  # start, refresh and stop of held buttons
 
 general = dict(fwVersion='v2.4.7 (mock)', chipModel='', serverId='MOCK', hostname='espsomfy-mock',
                ssdpBroadcast=False, checkForUpdate=False, ntpServer='pool.ntp.org', posixZone='UTC0')
@@ -102,6 +103,13 @@ def transmit(shade, command, repeat, held=False, raw=False):
     emit('remoteFrame', dict(encKey=0xA0 | (shade['lastRollingCode'] & 0x0F), address=shade['remoteAddress'],
                              rcode=shade['lastRollingCode'], command=command, rssi=0,
                              bits=shade['bitLength'], proto=shade['proto'], valid=True, sync=2, pulses=[]))
+
+
+def hold_event(shade, what, ms=''):
+    """The firmware repeats a held frame without a break while the page keeps refreshing it."""
+    hold_log.append(dict(time=time.time(), shadeId=shade['shadeId'], event=what))
+    del hold_log[:-500]
+    print('HOLD shade=%s %s %s' % (shade['shadeId'], what, ms), flush=True)
 
 
 def move_to(shade, position):
@@ -273,6 +281,8 @@ class Api(SimpleHTTPRequestHandler):
             transmit(shade, self.parse_command(args), repeat, raw=True)
         else:
             send_command(shade, self.parse_command(args), repeat)
+        if int(args.get('hold', 0) or 0) > 0 and 'target' not in args:
+            hold_event(shade, 'start', args['hold'])
         self.reply(shade)
 
     def api_repeatCommand(self, args):
@@ -285,6 +295,14 @@ class Api(SimpleHTTPRequestHandler):
         sent = command
         if shade['flipCommands']:
             sent = {'Up': 'Down', 'Down': 'Up'}.get(command, command)
+        hold = int(args.get('hold', -1))
+        if hold == 0:
+            hold_event(shade, 'stop')
+            return self.reply([shade])
+        if hold > 0 and last_sent.get(shade['shadeId']) == sent:
+            # The real firmware keeps the frame going itself; a refresh only extends it.
+            hold_event(shade, 'refresh', hold)
+            return self.reply([shade])
         time.sleep(0.1)  # roughly the airtime of a frame burst
         if last_sent.get(shade['shadeId']) == sent:
             transmit(shade, command, repeat, held=True, raw=raw)

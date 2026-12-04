@@ -2019,11 +2019,14 @@ class Somfy {
         if (this.isEditingLight() && command !== 'toggle') return;
         this.sendCommand(parseInt(document.getElementById('spanShadeId').innerText, 10), command);
     }
-    // Sends a command when the button is pressed and keeps repeating it with /repeatCommand
-    // until the button is released, like holding the button on a physical remote.  When
-    // keep() is true one click starts it and it runs until Stop is pressed.
+    // Sends a command when the button is pressed and keeps it going until the button is released,
+    // like holding the button on a physical remote.  The firmware repeats the frame without a break
+    // for as long as the page keeps refreshing the hold, and stops when told or when refreshes stop.
+    // When keep() is true one click starts it and it runs until Stop is pressed.
     holdCommand(el, getShadeId, command, raw, enabled, keep) {
         const maxHold = 30000; // Never transmit forever if a release event gets lost.
+        const holdFor = 800; // How long the firmware keeps sending if no refresh arrives.
+        const refreshEvery = 250;
         el.classList.add('hold-button');
         el.addEventListener('pointerdown', (event) => {
             if (event.button !== 0 || (enabled && !enabled())) return;
@@ -2039,9 +2042,19 @@ class Somfy {
             let held = true;
             let keeping = keep ? keep() : false;
             let bar;
+            let inFlight = true;
+            let stopped = false;
+            // Released while a request is out: the stop goes after it, so a late refresh cannot restart the hold.
+            let sendStop = () => {
+                if (stopped) return;
+                stopped = true;
+                putJSON('/repeatCommand', { shadeId: shadeId, command: command, raw: raw, hold: 0 }, () => { });
+            };
             let hidden = () => { if (document.hidden) release(); };
             let release = () => {
+                if (!held) return;
                 held = false;
+                if (!inFlight) sendStop();
                 window.removeEventListener('pointerup', release, true);
                 window.removeEventListener('pointercancel', release, true);
                 window.removeEventListener('blur', release);
@@ -2061,11 +2074,17 @@ class Somfy {
                 window.addEventListener('blur', release);
             }
             let next = (err) => {
+                inFlight = false;
+                if (!held) return sendStop();
                 // A kept command also ends if its button has been closed.
-                if (err || !held || Date.now() - started > maxHold || !el.isConnected) return release();
-                putJSON('/repeatCommand', { shadeId: shadeId, command: command, raw: raw }, next);
+                if (err || Date.now() - started > maxHold || !el.isConnected) return release();
+                setTimeout(() => {
+                    if (!held) return sendStop();
+                    inFlight = true;
+                    putJSON('/repeatCommand', { shadeId: shadeId, command: command, raw: raw, hold: holdFor }, next);
+                }, refreshEvery);
             };
-            putJSON('/shadeCommand', { shadeId: shadeId, command: command, raw: raw }, next);
+            putJSON('/shadeCommand', { shadeId: shadeId, command: command, raw: raw, hold: holdFor }, next);
         });
     }
     createSendingBar(command, onStop) {

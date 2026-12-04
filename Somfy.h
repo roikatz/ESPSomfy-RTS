@@ -255,6 +255,7 @@ class SomfyRemote {
     virtual void sendCommand(somfy_commands cmd, uint8_t repeat, uint8_t stepSize = 0);
     void sendSensorCommand(int8_t isWindy, int8_t isSunny, uint8_t repeat);
     void repeatFrame(uint8_t repeat);
+    void sendRepeat();
     virtual uint16_t p_lastRollingCode(uint16_t code);
     somfy_commands transformCommand(somfy_commands cmd);
     virtual void triggerGPIOs(somfy_frame_t &frame);
@@ -554,6 +555,13 @@ class SomfyShadeController {
     bool begin();
     void loop();
     void end();
+    // Holding a button: the last frame keeps being repeated without a break, like a physical
+    // remote, until the hold runs out or is stopped.  Clients refresh it while the button is down.
+    SomfyShade *holdShade = nullptr;
+    uint32_t holdUntil = 0;
+    uint32_t holdStart = 0;
+    void startHold(SomfyShade *shade, uint16_t ms);
+    void stopHold();
     void compressRepeaters();
     uint32_t repeaters[SOMFY_MAX_REPEATERS] = {0};
     SomfyRoom rooms[SOMFY_MAX_ROOMS];

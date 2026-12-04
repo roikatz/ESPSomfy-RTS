@@ -91,7 +91,7 @@ This is a fork of [rstrouse/ESPSomfy-RTS](https://github.com/rstrouse/ESPSomfy-R
 Radio > Transceiver > **Load My Radio Preset** fills in this fork's CC1101 wiring and tuning for an original ESP32.  Press **Save Radio** to apply it.
 
 ## Dimmable Light
-Add a shade, choose the type **Dimmable Light**, and save it.  My, Up and Down are always transmitted exactly as pressed, there is no position or favorite tracking, and holding a button keeps repeating it so you can dim.  It always reports a position of 50%, so that Home Assistant keeps both its open (Up) and close (Down) buttons enabled; stop sends My.
+Add a shade, choose the type **Dimmable Light**, and save it.  My, Up and Down are always transmitted exactly as pressed, there is no position or favorite tracking, and holding a button keeps repeating it so you can dim.  While a button is held the controller repeats the frame itself without a break, like a physical remote, and stops as soon as it is released (or after 30 seconds).  It always reports a position of 50%, so that Home Assistant keeps both its open (Up) and close (Down) buttons enabled; stop sends My.
 
 To pair, press **Pair Shade** and keep the method on **Pair with My (power cycle)**.  Power cycle the receiver, then hold **Hold My** until it confirms.
 

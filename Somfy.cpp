@@ -3988,6 +3988,7 @@ void SomfyRemote::sendSensorCommand(int8_t isWindy, int8_t isSunny, uint8_t repe
 }
 void SomfyRemote::sendCommand(somfy_commands cmd) { this->sendCommand(cmd, this->repeats); }
 void SomfyRemote::sendCommand(somfy_commands cmd, uint8_t repeat, uint8_t stepSize) {
+  somfy.stopHold(); // Any new command ends a held button.
   this->lastFrame.rollingCode = this->getNextRollingCode();
   this->lastFrame.remoteAddress = this->getRemoteAddress();
   this->lastFrame.cmd = this->transformCommand(cmd);
@@ -4065,6 +4066,26 @@ void SomfyRemote::repeatFrame(uint8_t repeat) {
   somfy.transceiver.endTransmit();
   //somfy.processFrame(this->lastFrame, true);
 }
+// Sends one repeat of the last frame: no wakeup pulse and the repeat sync, as a held remote does.
+void SomfyRemote::sendRepeat() {
+  if(this->proto == radio_proto::GP_Relay || this->proto == radio_proto::GP_Remote) return;
+  byte frm[10];
+  if(this->lastFrame.repeats < 255) this->lastFrame.repeats++;
+  this->lastFrame.encodeFrame(frm);
+  if(this->lastFrame.bitLength == 80) this->lastFrame.encode80BitFrame(&frm[0], this->lastFrame.repeats);
+  somfy.transceiver.beginTransmit();
+  somfy.transceiver.sendFrame(frm, this->bitLength == 56 ? 7 : 6, this->bitLength);
+  somfy.transceiver.endTransmit();
+}
+#define SOMFY_MAX_HOLD 30000 // Never transmit forever if a client goes away.
+#define SOMFY_MAX_HOLD_REFRESH 2000
+void SomfyShadeController::startHold(SomfyShade *shade, uint16_t ms) {
+  if(ms > SOMFY_MAX_HOLD_REFRESH) ms = SOMFY_MAX_HOLD_REFRESH;
+  if(this->holdShade != shade) this->holdStart = millis();
+  this->holdShade = shade;
+  this->holdUntil = millis() + ms;
+}
+void SomfyShadeController::stopHold() { this->holdShade = nullptr; }
 void SomfyShadeController::sendFrame(somfy_frame_t &frame, uint8_t repeat) {
   somfy.transceiver.beginTransmit();
   byte frm[10];
@@ -4263,6 +4284,15 @@ void SomfyShadeController::loop() {
     if(this->shades[i].getShadeId() != 255) {
       this->shades[i].checkMovement();
       this->shades[i].setGPIOs();
+    }
+  }
+  if(this->holdShade) {
+    uint32_t now = millis();
+    if((int32_t)(now - this->holdUntil) >= 0 || now - this->holdStart > SOMFY_MAX_HOLD || this->holdShade->getShadeId() == 255)
+      this->holdShade = nullptr;
+    else {
+      this->holdShade->sendRepeat();
+      esp_task_wdt_reset();
     }
   }
   // Only commit the file once per second.

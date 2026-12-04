@@ -363,9 +363,11 @@ void Web::handleShadeCommand(WebServer& server) {
   uint8_t target = 255;
   uint8_t stepSize = 0;
   int8_t repeat = -1;
+  int32_t hold = -1;
   bool raw = false;
   somfy_commands command = somfy_commands::My;
   if (method == HTTP_GET || method == HTTP_PUT || method == HTTP_POST) {
+    if(server.hasArg("hold")) hold = atoi(server.arg("hold").c_str());
     if (server.hasArg("shadeId")) {
       shadeId = atoi(server.arg("shadeId").c_str());
       if (server.hasArg("command")) command = translateSomfyCommand(server.arg("command"));
@@ -396,6 +398,7 @@ void Web::handleShadeCommand(WebServer& server) {
         if (obj.containsKey("repeat")) repeat = obj["repeat"].as<uint8_t>();
         if(obj.containsKey("stepSize")) stepSize = obj["stepSize"].as<uint8_t>();
         if(obj.containsKey("raw")) raw = obj["raw"].as<bool>();
+        if(obj.containsKey("hold")) hold = obj["hold"].as<int32_t>();
       }
     }
     else server.send(500, _encoding_json, F("{\"status\":\"ERROR\",\"desc\":\"No shade object supplied.\"}"));
@@ -410,6 +413,8 @@ void Web::handleShadeCommand(WebServer& server) {
           shade->sendRawCommand(command, repeat > 0 ? repeat : shade->repeats);
       else
           shade->sendCommand(command, repeat > 0 ? repeat : shade->repeats, stepSize);
+      // Keep transmitting while the button is held, but only if this command went out as a frame.
+      if(target > 100 && hold > 0 && shade->isLastCommand(command)) somfy.startHold(shade, hold);
       JsonResponse resp;
       resp.beginResponse(&server, g_content, sizeof(g_content));
       resp.beginObject();
@@ -432,9 +437,11 @@ void Web::handleRepeatCommand(WebServer& server) {
   uint8_t groupId = 255;
   uint8_t stepSize = 0;
   int8_t repeat = -1;
+  int32_t hold = -1;
   bool raw = false;
   somfy_commands command = somfy_commands::My;
   if (method == HTTP_GET || method == HTTP_PUT || method == HTTP_POST) {
+    if(server.hasArg("hold")) hold = atoi(server.arg("hold").c_str());
     if(server.hasArg("raw")) raw = server.arg("raw") == "true" || server.arg("raw") == "1";
     if(server.hasArg("shadeId")) shadeId = atoi(server.arg("shadeId").c_str());
     else if(server.hasArg("groupId")) groupId = atoi(server.arg("groupId").c_str());
@@ -459,6 +466,7 @@ void Web::handleRepeatCommand(WebServer& server) {
         }
         if (obj.containsKey("repeat")) repeat = obj["repeat"].as<uint8_t>();
         if(obj.containsKey("raw")) raw = obj["raw"].as<bool>();
+        if(obj.containsKey("hold")) hold = obj["hold"].as<int32_t>();
       }
     }
     //DynamicJsonDocument sdoc(512);
@@ -470,10 +478,19 @@ void Web::handleRepeatCommand(WebServer& server) {
         return;        
       }
       if(shade->shadeType == shade_types::garage1 && command == somfy_commands::Prog) command = somfy_commands::Toggle;
-      if(!shade->isLastCommand(command)) {
+      if(hold == 0) {
+        // The button was released.
+        if(somfy.holdShade == shade) somfy.stopHold();
+      }
+      else if(!shade->isLastCommand(command)) {
         // We are going to send this as a new command.
         if(raw) shade->sendRawCommand(command, repeat >= 0 ? repeat : shade->repeats);
         else shade->sendCommand(command, repeat >= 0 ? repeat : shade->repeats, stepSize);
+        if(hold > 0 && shade->isLastCommand(command)) somfy.startHold(shade, hold);
+      }
+      else if(hold > 0) {
+        // Still held.  The loop keeps the frame going, so this only extends it.
+        somfy.startHold(shade, hold);
       }
       else {
         shade->repeatFrame(repeat >= 0 ? repeat : shade->repeats);
