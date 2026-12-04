@@ -6,6 +6,61 @@ Most of the 433MHz protocols are supported to include RTS, RTW, RTV/L and 433.92
 
 If you have bare motors you can control these with a connected relay module using a simple configuration.  So if you have a bunch of motors that don't have any radio module then I have you covered there as well.  When you are done you can use any of the supported remotes for RTS, RTW, or RTV protocols on the 433MHz range.
 
+## What's different in this fork
+
+This is a fork of [rstrouse/ESPSomfy-RTS](https://github.com/rstrouse/ESPSomfy-RTS).  Fork contributor: **Roi Katz** ([@roikatz](https://github.com/roikatz)).  All of the original features remain, and the saved configuration and backup formats and the default radio settings are unchanged.
+
+| Area | What changes |
+| --- | --- |
+| Dimmable lights | New **Dimmable Light** type for Somfy RTS dimming receivers |
+| Pairing | **Pair with My** for receivers that pair by power cycling and holding My |
+| Holding a button | The controller transmits without a break, like a physical remote |
+| Home page | Each device is drawn as a hand held remote, with a *Detailed* style if you prefer the rows |
+| Dark mode | Light, dark or follow the device, with a sun/moon button in the header |
+| Look and layout | Clearer dropdowns, fields, buttons and pop-ups, and multiple columns on tablets and desktops |
+| Home Assistant | Open and close stay enabled for dimmable lights |
+| Setup | One button radio preset for this fork's wiring |
+| Fixes | The web server no longer freezes on a damaged web file, and a transmit power of 0 now displays |
+| Updates | **GitHub Update** installs this fork's releases, and the title is marked *Fork* |
+| Development | PlatformIO build and a mock device for testing without hardware |
+
+### Installing or updating to this fork
+Download a backup of your configuration first.  Then, under System > Firmware, upload the firmware image and after it the application (web page) image; both are needed.  If the device comes back without your rooms or shades, for example after an interrupted upload, upload the application image again and restore the backup.  Reload the page in your browser afterwards.
+
+### Dimmable Light
+Add a shade, choose the type **Dimmable Light**, and save it.  My, Up and Down are always transmitted exactly as pressed, there is no position or favorite tracking, and you can hold a button to dim.
+
+To pair, press **Pair Shade** and keep the method on **Pair with My (power cycle)**.  Power cycle the receiver while My is being sent: either hold **Hold My** until the receiver confirms, or tick **Keep sending until I stop**, click **Send My** once and press **Stop** after the confirmation.  Your receiver's manual gives the exact timing.
+
+### Holding a button
+While a button of a dimmable light, or **Hold My** in the pairing window, is held, the controller repeats the frame itself instead of sending a new burst for every request from the browser.  It stops when the button is released, within a second if the page or Wi-Fi goes away, and after 30 seconds at the latest.  API clients can do the same with a `hold` value in milliseconds on `/shadeCommand` and `/repeatCommand` (at most 2000 per request, `0` to stop).
+
+### Remote style
+The home page draws each device like a hand held remote, with just up, my and down.  Choose *Detailed* under System > Options > Home page style for positions and the extra buttons.  Devices that only have a toggle or up/down buttons keep their detailed row.  The choice is remembered per browser.
+
+### Dark mode and layout
+Use the sun/moon button in the header, or System > Options > Theme to also follow the device's setting.  The choice is stored in each browser, not on the device.  Phones keep a single column in the detailed style; wider windows show devices as cards in two or three columns.
+
+### Home Assistant
+The [Home Assistant integration](https://github.com/rstrouse/ESPSomfy-RTS-HA) is the original one and is not changed by this fork.  For a dimmable light, open sends Up, close sends Down and stop sends My.  The light always reports a position of 50% so that both open and close stay enabled, and setting a position does nothing.  The integration shows its own manufacturer name.
+
+### Radio preset
+Radio > Transceiver > **Load My Radio Preset** fills in this fork's CC1101 wiring and tuning for an original ESP32.  Check that it matches your wiring, then press **Save Radio** to apply it.
+
+### Updates and releases
+**GitHub Update** on the device installs releases published on [roikatz/ESPSomfy-RTS](https://github.com/roikatz/ESPSomfy-RTS/releases), not the original project.  Publishing a release there builds and attaches the binaries (GitHub Actions must be enabled).  The device only reports an update when the release tag is higher than its installed version.
+
+### Building with PlatformIO
+    pio run -e esp32dev            (also esp32c3, esp32s2, esp32s3)
+    pio run -e esp32dev -t buildfs
+
+The images are written to `.pio/build/<environment>/` as `firmware.bin` and `littlefs.bin`.  To upload them from the web page, name them like `SomfyController.ino.esp32.bin` and `SomfyController.littlefs.bin`.  Back up your configuration before writing a new filesystem image.  `-t uploadfs` over USB replaces the whole filesystem, including saved shades.
+
+### Testing without a device
+    python tools/mock_device.py
+
+Open http://localhost:8000.  The mock serves the web interface from `data/` and prints every frame that would have been transmitted (also at http://localhost:8000/mock/log).  It imitates the firmware's command routing in Python, so it does not test the C++ code or the radio.
+
 ## Why does this exist?
 Most of my home is automated and one of the more annoying aspects was that there were three very expensive patio roller shades that still didn't have any type of automation attached to them.  Since they were on the patio I had to run around on the patio looking for the Telis torpedo remote any time I wanted to move the outside shades.  I have a rather large patio and the shades do a really good job at keeping the hot late afternoon sun from baking the house.  These little remotes are sneaky and they tend to hide in plain sight and often move just out of reach when you are relaxing so that you have to extract your butt from your chair.  Imagine just barking out commands at them and having them just work.
 
@@ -73,41 +128,3 @@ You can find the documentation for the interfaces in the [Integrations](https://
 I spent some time reading about a myriad of topics but in the end the primary source for this project comes from https://pushstack.wordpress.com/somfy-rts-protocol/.  The work done on pushstack regarding the protocol timing made this feasible without burning a bunch of time measuring pulses.  
   
 Configuration of the Transceiver is done with the ELECHOUSE_CC1101 library which you will need to include in your project should you want to compile the code.  The one used for compiling this module can be found here. https://github.com/LSatan/SmartRC-CC1101-Driver-Lib
-
-  
- 
-
-
-
-
-
-
-
-# Fork additions
-
-This is a fork of [rstrouse/ESPSomfy-RTS](https://github.com/rstrouse/ESPSomfy-RTS).  Fork contributor: **Roi Katz** ([@roikatz](https://github.com/roikatz)).  **GitHub Update** on the device installs releases published on [roikatz/ESPSomfy-RTS](https://github.com/roikatz/ESPSomfy-RTS/releases), not the original project.  Publishing a release there builds and attaches the binaries (GitHub Actions must be enabled).  The device only reports an update when the release tag is higher than its installed version.
-
-## Radio preset
-Radio > Transceiver > **Load My Radio Preset** fills in this fork's CC1101 wiring and tuning for an original ESP32.  Press **Save Radio** to apply it.
-
-## Dimmable Light
-Add a shade, choose the type **Dimmable Light**, and save it.  My, Up and Down are always transmitted exactly as pressed, there is no position or favorite tracking, and holding a button keeps repeating it so you can dim.  While a button is held the controller repeats the frame itself without a break, like a physical remote, and stops as soon as it is released (or after 30 seconds).  It always reports a position of 50%, so that Home Assistant keeps both its open (Up) and close (Down) buttons enabled; stop sends My.
-
-To pair, press **Pair Shade** and keep the method on **Pair with My (power cycle)**.  Power cycle the receiver, then hold **Hold My** until it confirms.
-
-## Remote style
-The home page draws each device like a hand held remote, with just up, my and down.  Choose *Detailed* under System > Options > Home page style for positions and the extra buttons.  Devices that only have a toggle or up/down buttons keep their detailed row.  The choice is remembered per browser.
-
-## Dark mode
-System > Options > Theme.  The setting is stored in each browser, not on the device.
-
-## Building with PlatformIO
-    pio run -e esp32dev            (also esp32c3, esp32s2, esp32s3)
-    pio run -e esp32dev -t buildfs
-
-Back up your configuration before writing a new filesystem image.  `-t uploadfs` over USB replaces the whole filesystem, including saved shades.
-
-## Testing without a device
-    python tools/mock_device.py
-
-Open http://localhost:8000.  The mock serves the web interface from `data/` and prints every frame that would have been transmitted (also at http://localhost:8000/mock/log).  It imitates the firmware's command routing in Python, so it does not test the C++ code or the radio.
