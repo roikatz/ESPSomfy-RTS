@@ -24,6 +24,12 @@ This is a fork of [rstrouse/ESPSomfy-RTS](https://github.com/rstrouse/ESPSomfy-R
 | Updates | **GitHub Update** installs this fork's releases, and the title is marked *Fork* |
 | Development | PlatformIO build and a mock device for testing without hardware |
 
+The screenshots below are taken from the mock device with sample names.
+
+| Remote style, light | Remote style, dark |
+| :---: | :---: |
+| <img src="docs/images/remote-light.png" alt="Home page with two devices drawn as remotes, light theme" width="320"> | <img src="docs/images/remote-dark.png" alt="Home page with two devices drawn as remotes, dark theme" width="320"> |
+
 ### Installing or updating to this fork
 Download a backup of your configuration first.  Then, under System > Firmware, upload the firmware image and after it the application (web page) image; both are needed.  If the device comes back without your rooms or shades, for example after an interrupted upload, upload the application image again and restore the backup.  Reload the page in your browser afterwards.
 
@@ -31,6 +37,10 @@ Download a backup of your configuration first.  Then, under System > Firmware, u
 Add a shade, choose the type **Dimmable Light**, and save it.  My, Up and Down are always transmitted exactly as pressed, there is no position or favorite tracking, and you can hold a button to dim.
 
 To pair, press **Pair Shade** and keep the method on **Pair with My (power cycle)**.  Power cycle the receiver while My is being sent: either hold **Hold My** until the receiver confirms, or tick **Keep sending until I stop**, click **Send My** once and press **Stop** after the confirmation.  Your receiver's manual gives the exact timing.
+
+| Dimmable Light type | Pair with My |
+| :---: | :---: |
+| <img src="docs/images/dimmable-light.png" alt="Device editor with the Dimmable Light type selected" width="320"> | <img src="docs/images/pair-with-my.png" alt="Pairing window using Pair with My with Keep sending ticked" width="320"> |
 
 ### Holding a button
 While a button of a dimmable light, or **Hold My** in the pairing window, is held, the controller repeats the frame itself instead of sending a new burst for every request from the browser.  It stops when the button is released, within a second if the page or Wi-Fi goes away, and after 30 seconds at the latest.  API clients can do the same with a `hold` value in milliseconds on `/shadeCommand` and `/repeatCommand` (at most 2000 per request, `0` to stop).
@@ -40,6 +50,8 @@ The home page draws each device like a hand held remote, with just up, my and do
 
 ### Dark mode and layout
 Use the sun/moon button in the header, or System > Options > Theme to also follow the device's setting.  The choice is stored in each browser, not on the device.  Phones keep a single column in the detailed style; wider windows show devices as cards in two or three columns.
+
+<img src="docs/images/detailed-wide.png" alt="Detailed style on a wide screen with devices shown as cards" width="720">
 
 ### Home Assistant
 The [Home Assistant integration](https://github.com/rstrouse/ESPSomfy-RTS-HA) is the original one and is not changed by this fork.  For a dimmable light, open sends Up, close sends Down and stop sends My.  The light always reports a position of 50% so that both open and close stay enabled, and setting a position does nothing.  The integration shows its own manufacturer name.

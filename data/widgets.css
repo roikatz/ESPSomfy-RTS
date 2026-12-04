@@ -426,7 +426,7 @@ span.tabname-virtual-remote:after {
 /* Dropdowns that sit in narrow columns need room for their text and the arrow. */
 #divContainer #selRadioProto, #divContainer #selRadioType { width: 96px !important; }
 #divContainer #selShadeBitLength { min-width: 98px; }
-#divContainer #selShadeType { min-width: 190px; }
+#divContainer #selShadeType { width: 146px !important; padding-left: 7px; padding-right: 20px; font-size: 13px; background-size: 9px 6px; background-position: right 6px center; }
 #divContainer #selRadioProto { margin-right: 8px; }
 #divContainer #selVersion { width: 86% !important; font-size: 1.4em !important; }
 
